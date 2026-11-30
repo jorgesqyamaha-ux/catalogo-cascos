@@ -21,6 +21,8 @@
   .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff8a7f;font-weight:700}
   h1{margin:4px 0 6px;font-size:clamp(24px,5vw,34px);line-height:1.1;letter-spacing:-.01em}
   .sub{margin:0;color:#c9ccd3;font-size:14px}
+  .como{margin:12px 0 0;padding:10px 12px;background:rgba(255,255,255,.08);border-radius:10px;font-size:14px;color:#fff}
+  .como code{background:rgba(255,255,255,.14);padding:1px 6px;border-radius:5px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
   .bar{position:sticky;top:0;z-index:5;background:rgba(244,243,240,.94);backdrop-filter:blur(8px);
     border-bottom:1px solid var(--line);padding:10px 18px}
   .bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -74,6 +76,7 @@
   <div class="kicker">Promoción para distribuidores</div>
   <h1>Cascos en promoción</h1>
   <p class="sub" id="sub"></p>
+  <p class="como" id="como"></p>
 </div></header>
 
 <div class="bar"><div class="wrap">
@@ -110,9 +113,9 @@
   let marca = 'Todas', talla = null, q = '';
 
   $('sub').textContent = `${modelos.length} modelos · ${marcas.join(' y ')}`;
-  $('nota').textContent = cfg.whatsapp
-    ? 'Toca «Pedir por WhatsApp» y el asistente te mostrará las tallas con existencia para apartar tu pedido. La disponibilidad se confirma en el chat.'
-    : `Para pedir, escribe en el chat de WhatsApp: ${cfg.prefijo} y el código del modelo (ejemplo: ${cfg.prefijo} ${modelos[0] ? modelos[0].id : ''}). La disponibilidad se confirma en el chat.`;
+  const ej = `${cfg.prefijo} ${modelos[0] ? modelos[0].id : ''} 2 CH 1 M 3 G`;
+  $('como').innerHTML = `<b>Cómo pedir:</b> ${cfg.whatsapp ? 'toca «Pedir por WhatsApp»' : 'copia el código, pégalo en el chat de WhatsApp'} y agrega tallas y cantidades. Ejemplo: <code>${ej}</code>`;
+  $('nota').textContent = 'Tallas: XS, CH, M, G, XL y 2XL. Antes de apartar, el asistente te muestra el resumen para que lo confirmes; la disponibilidad se valida en ese momento.';
 
   function boton(label, pressed, onClick, cls) {
     const b = document.createElement('button');
@@ -131,7 +134,7 @@
     const el = document.createElement('article');
     el.className = 'card'; el.id = m.id;
     const ts = [...m.tallas].sort((a, b) => ORDEN.indexOf(a) - ORDEN.indexOf(b)).map(t => ETIQ[t] || t);
-    const msg = `${cfg.prefijo} ${m.id}`;
+    const msg = `${cfg.prefijo} ${m.id} `;
     el.innerHTML = `
       <button class="ph" type="button" aria-label="Ampliar foto">${m.foto ? `<img loading="lazy" alt="" src="${m.foto}">` : '<span class="code">Sin foto</span>'}</button>
       <div class="body">
@@ -156,7 +159,7 @@
       a.textContent = 'Pedir por WhatsApp'; acc.append(a);
     } else {
       acc.append(boton('Copiar código', false, async () => {
-        try { await navigator.clipboard.writeText(msg); aviso(`Copiado «${msg}». Pégalo en el chat de WhatsApp.`); }
+        try { await navigator.clipboard.writeText(msg); aviso(`Copiado. Pégalo en WhatsApp y agrega tallas: «${msg}2 CH 1 M»`); }
         catch (e) { aviso(msg); }
       }, 'btn copy'));
     }
