@@ -8,67 +8,100 @@
 <style>
   :root{
     --bg:#f4f3f0; --card:#ffffff; --ink:#16181d; --muted:#666b75; --line:#e3e1dc;
-    --accent:#d62b1f; --accent-ink:#ffffff; --chip:#efeee9; --wa:#1f9d55;
+    --accent:#d62b1f; --accent-ink:#ffffff; --chip:#efeee9; --wa:#1f9d55; --ok:#1f7a45;
     --radius:14px;
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--ink);
+  body{margin:0;background:var(--bg);color:var(--ink);padding-bottom:90px;
     font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
     -webkit-font-smoothing:antialiased}
+  button{font:inherit;color:inherit}
   header{background:var(--ink);color:#fff;padding:22px 18px 18px}
   .wrap{max-width:1180px;margin:0 auto}
   .kicker{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#ff8a7f;font-weight:700}
   h1{margin:4px 0 6px;font-size:clamp(24px,5vw,34px);line-height:1.1;letter-spacing:-.01em}
   .sub{margin:0;color:#c9ccd3;font-size:14px}
   .como{margin:12px 0 0;padding:10px 12px;background:rgba(255,255,255,.08);border-radius:10px;font-size:14px;color:#fff}
-  .como code{background:rgba(255,255,255,.14);padding:1px 6px;border-radius:5px;font:13px ui-monospace,SFMono-Regular,Menlo,monospace}
+  .stock-info{margin:8px 0 0;font-size:12.5px;color:#aab0ba}
+  .stock-info.viejo{color:#ffc38a}
   .bar{position:sticky;top:0;z-index:5;background:rgba(244,243,240,.94);backdrop-filter:blur(8px);
     border-bottom:1px solid var(--line);padding:10px 18px}
   .bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .tabs{display:flex;gap:6px}
-  .tab{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 14px;border-radius:999px;
-    font-weight:600;font-size:14px;cursor:pointer}
+  .tab{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px;cursor:pointer}
   .tab[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
-  .search{flex:1 1 220px;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:999px;
-    padding:9px 14px;font-size:15px}
+  .search{flex:1 1 220px;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:9px 14px;font-size:15px}
   .tallas{display:flex;gap:6px;flex-wrap:wrap;width:100%}
   .tallas button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer;color:var(--muted)}
   .tallas button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
   main{padding:18px}
   .count{color:var(--muted);font-size:13px;margin:0 0 12px}
   .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
-  @media (max-width:600px){
-    main{padding:12px}.grid{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
-    .body{padding:10px;gap:6px}.name{font-size:13.5px}.sizes span{font-size:11px;padding:2px 6px}
-    .btn{font-size:13px;padding:9px 6px}.code{font-size:11px}.bar{padding:8px 12px}header{padding:18px 14px 14px}
-  }
   .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;
     display:flex;flex-direction:column;scroll-margin-top:120px;transition:box-shadow .2s}
   .card:target,.card.hl{box-shadow:0 0 0 3px var(--accent)}
-  .ph{aspect-ratio:4/3;background:#fafaf8;display:flex;align-items:center;justify-content:center;cursor:zoom-in;border:0;padding:0;width:100%}
+  .card.agotado .ph img{filter:grayscale(1);opacity:.55}
+  .ph{aspect-ratio:4/3;background:#fafaf8;display:flex;align-items:center;justify-content:center;cursor:zoom-in;border:0;padding:0;width:100%;position:relative}
   .ph img{width:100%;height:100%;object-fit:contain}
+  .badge{position:absolute;top:8px;left:8px;background:var(--ok);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px}
   .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
   .brand{font-size:11px;font-weight:800;letter-spacing:.12em;color:var(--accent)}
   .name{font-weight:700;font-size:15px;line-height:1.25;margin:0}
   .sizes{display:flex;flex-wrap:wrap;gap:5px}
-  .sizes span{background:var(--chip);border-radius:6px;padding:2px 8px;font-size:12px;font-weight:600}
+  .sizes span{background:var(--chip);border-radius:6px;padding:2px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+  .sizes span small{font-weight:500;color:var(--muted);margin-left:3px}
+  .sizes span.cero{background:transparent;color:#b5b2ab;text-decoration:line-through;border:1px dashed var(--line)}
   .price{font-size:14px}.price b{font-size:17px}
   .code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
   .actions{margin-top:auto;display:flex;gap:6px}
   .btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;
-    border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;border:0;cursor:pointer}
-  .btn.wa{background:var(--wa);color:#fff}
-  .btn.copy{background:var(--ink);color:#fff}
+    border-radius:10px;padding:10px 12px;font-weight:700;font-size:14px;border:0;cursor:pointer;background:var(--ink);color:#fff}
+  .btn.sec{background:var(--chip);color:var(--ink)}
+  .btn.wa{background:var(--wa)}
+  .btn:disabled{background:var(--chip);color:#a9a69f;cursor:not-allowed}
   .empty{padding:40px;text-align:center;color:var(--muted)}
   footer{padding:24px 18px 40px;color:var(--muted);font-size:13px}
-  dialog{border:0;border-radius:var(--radius);padding:0;max-width:min(92vw,900px);background:#fff}
-  dialog::backdrop{background:rgba(10,10,12,.75)}
-  dialog img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain}
-  dialog p{margin:0;padding:10px 14px;font-weight:600}
-  .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(80px);background:var(--ink);color:#fff;
-    padding:10px 16px;border-radius:10px;font-size:14px;transition:transform .25s;z-index:20}
+
+  .cartbar{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:var(--ink);color:#fff;display:none}
+  .cartbar.on{display:block}
+  .cartbar .wrap{display:flex;align-items:center;gap:12px}
+  .cartbar .txt{flex:1;font-size:14px}.cartbar .txt b{font-size:16px}
+  .cartbar .btn{flex:0 0 auto;background:var(--accent)}
+
+  dialog{border:0;border-radius:var(--radius);padding:0;width:min(94vw,560px);max-height:90vh;background:#fff;color:var(--ink)}
+  dialog::backdrop{background:rgba(10,10,12,.7)}
+  @media (max-width:600px){ dialog:not(.zoom){width:100vw;max-width:100vw;margin:auto 0 0;border-radius:18px 18px 0 0;max-height:88vh} }
+  .dlg{display:flex;flex-direction:column;max-height:inherit}
+  .dlg-h{display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}
+  .dlg-h img{width:72px;height:56px;object-fit:contain;background:#fafaf8;border-radius:8px}
+  .dlg-h h3{margin:0;font-size:16px;line-height:1.25;flex:1}
+  .x{border:0;background:var(--chip);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1}
+  .dlg-b{padding:8px 16px;overflow:auto}
+  .dlg-f{padding:12px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+  .fila{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+  .fila:last-child{border-bottom:0}
+  .fila .t{flex:1;min-width:0}.fila .t b{font-size:15px}.fila .t div{font-size:12.5px;color:var(--muted)}
+  .step{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:0 0 auto}
+  .step button{border:0;background:var(--chip);width:38px;height:38px;font-size:20px;cursor:pointer}
+  .step button:disabled{color:#c9c6bf;cursor:not-allowed}
+  .step input{width:46px;height:38px;border:0;text-align:center;font-size:16px;font-weight:700;-moz-appearance:textfield}
+  .step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .nota{font-size:12.5px;color:var(--muted);margin:0}
+  .alerta{background:#fff4e5;color:#8a4b00;border-radius:10px;padding:8px 10px;font-size:13px;margin:8px 0}
+  .zoom img{display:block;width:100%;height:auto;max-height:80vh;object-fit:contain}
+  .zoom p{margin:0;padding:10px 14px;font-weight:600}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(160px);background:var(--ink);color:#fff;
+    padding:10px 16px;border-radius:10px;font-size:14px;transition:transform .25s;z-index:30;max-width:90vw;text-align:center}
   .toast.on{transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:600px){
+    main{padding:12px}.grid{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+    .body{padding:10px;gap:6px}.name{font-size:13.5px}.sizes span{font-size:11px;padding:2px 5px}
+    .btn{font-size:13px;padding:9px 6px}.code{font-size:11px}.bar{padding:8px 12px}header{padding:18px 14px 14px}
+    .dlg-f .btn{font-size:15px;padding:12px}
+  }
 </style>
 </head>
 <body>
@@ -77,6 +110,7 @@
   <h1>Cascos en promoción</h1>
   <p class="sub" id="sub"></p>
   <p class="como" id="como"></p>
+  <p class="stock-info" id="stockInfo">Cargando existencias…</p>
 </div></header>
 
 <div class="bar"><div class="wrap">
@@ -91,78 +125,138 @@
 </div></main>
 
 <footer><div class="wrap">
-  <p id="nota"></p>
-  <p>Actualizado: 30/11/2026</p>
+  <p>Las existencias se actualizan cada vez que un distribuidor confirma un pedido. Las piezas se apartan cuando confirmas en WhatsApp; si otro distribuidor se adelanta, el asistente te avisa antes de confirmar.</p>
+  <p>Catálogo generado: 30/11/2026</p>
 </div></footer>
 
-<dialog id="zoom"><img alt=""><p></p></dialog>
+<div class="cartbar" id="cartbar"><div class="wrap">
+  <div class="txt" id="cartTxt"></div>
+  <button class="btn" type="button" id="verPedido">Ver pedido</button>
+</div></div>
+
+<dialog id="dlgModelo"><div class="dlg">
+  <div class="dlg-h"><img alt=""><h3></h3><button class="x" type="button" aria-label="Cerrar">×</button></div>
+  <div class="dlg-b"></div>
+  <div class="dlg-f"><button class="btn" type="button" id="guardarModelo">Guardar en mi pedido</button></div>
+</div></dialog>
+
+<dialog id="dlgPedido"><div class="dlg">
+  <div class="dlg-h"><h3>Mi pedido</h3><button class="x" type="button" aria-label="Cerrar">×</button></div>
+  <div class="dlg-b" id="pedidoLineas"></div>
+  <div class="dlg-f" id="pedidoAcciones"></div>
+</div></dialog>
+
+<dialog id="zoom" class="zoom"><img alt=""><p></p></dialog>
 <div class="toast" id="toast" role="status"></div>
 
-<script id="datos" type="application/json">{"config": {"whatsapp": "", "precios": false, "prefijo": "PROMO"}, "modelos": [{"id": "HVS350GRBM", "marca": "VOSS", "nombre": "Voss 350 Gromski 3/4 Convertible Negro Mate", "foto": "fotos/HVS350GRBM.jpg", "precio": null, "tallas": ["XS", "SM", "MD", "LG", "XL", "2X"]}, {"id": "HVS350GRGM", "marca": "VOSS", "nombre": "Voss 350 Gromski 3/4 Convertible Gris Claro Mate", "foto": "fotos/HVS350GRGM.jpg", "precio": null, "tallas": ["XS", "SM", "MD", "LG", "XL", "2X"]}, {"id": "HVS350GRDG", "marca": "VOSS", "nombre": "Voss 350 Gromski 3/4 Convertible Gris Oscuro Mate", "foto": "fotos/HVS350GRDG.jpg", "precio": null, "tallas": ["XS", "SM", "MD", "LG", "XL", "2X"]}, {"id": "HVS580CMNM", "marca": "VOSS", "nombre": "Voss 580 Modular Negro Mate", "foto": "fotos/HVS580CMNM.jpg", "precio": null, "tallas": ["SM", "MD", "LG"]}, {"id": "HVS580CMBM", "marca": "VOSS", "nombre": "Voss 580 Conquest Modular Blanco Mate", "foto": "fotos/HVS580CMBM.jpg", "precio": null, "tallas": ["SM", "MD", "LG", "XL", "2X"]}, {"id": "HVS580MHFG", "marca": "VOSS", "nombre": "Voss 580 Modular Fluid Graphic", "foto": "fotos/HVS580MHFG.jpg", "precio": null, "tallas": ["SM", "MD", "LG", "XL", "2X"]}, {"id": "HVS580CMMA", "marca": "VOSS", "nombre": "Voss 580 Conquest Modular Neon Mandala", "foto": "fotos/HVS580CMMA.jpg", "precio": null, "tallas": ["SM", "MD", "LG", "XL", "2X"]}, {"id": "HVS580CQAP", "marca": "VOSS", "nombre": "Voss 580 Conquest Modular Apocalypse Matte", "foto": "fotos/HVS580CQAP.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL", "2X"]}, {"id": "HVS988M1MN", "marca": "VOSS", "nombre": "988 Moto-1 Integral Negro Mate", "foto": "fotos/HVS988M1MN.jpg", "precio": null, "tallas": ["SM", "MD", "LG", "XL"]}, {"id": "HVS988RMAN", "marca": "VOSS", "nombre": "988 Moto-1 Integral Rojo Grafico Mandala Matte", "foto": "fotos/HVS988RMAN.jpg", "precio": null, "tallas": ["XS", "SM", "MD", "GD", "XL", "2X"]}, {"id": "HVS988GTTC", "marca": "VOSS", "nombre": "988 Moto-1 Integral Gloss Two Tone Codex", "foto": "fotos/HVS988GTTC.jpg", "precio": null, "tallas": ["XS", "SM", "MD", "GD", "XL", "2X"]}, {"id": "HVS988M1MR", "marca": "VOSS", "nombre": "988 Moto-1 Integral America Rosa Mate Plateado", "foto": "fotos/HVS988M1MR.jpg", "precio": null, "tallas": ["XS", "SM", "MD", "LG", "XL", "2X"]}, {"id": "HVS988CSMM", "marca": "VOSS", "nombre": "988 Moto-1 Integral City Scaper Mate", "foto": "fotos/HVS988CSMM.jpg", "precio": null, "tallas": ["SM", "MD", "LG", "XL", "2X"]}, {"id": "HVS988MFGM", "marca": "VOSS", "nombre": "Voss 988 Integral Metal Fractal Graphic Mate", "foto": "fotos/HVS988MFGM.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL", "2X"]}, {"id": "HCS988IPOP", "marca": "VOSS", "nombre": "Voss 988 Moto-1 Integral Populace", "foto": "fotos/HCS988IPOP.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL", "2X"]}, {"id": "HVS989MBLA", "marca": "VOSS", "nombre": "Voss 989 Moto-V Integral Negro Mate", "foto": "fotos/HVS989MBLA.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL", "2X"]}, {"id": "HVS989MVBM", "marca": "VOSS", "nombre": "Voss 989 Moto-V Integral Blanco Matte", "foto": "fotos/HVS989MVBM.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL", "2X"]}, {"id": "HVS989RENE", "marca": "VOSS", "nombre": "989-V Rei Black Gun Metal Matte", "foto": "fotos/HVS989RENE.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL"]}, {"id": "HVS989RMPB", "marca": "VOSS", "nombre": "Voss 989 Moto-V Morado/Azul Metálico Mate", "foto": "fotos/HVS989RMPB.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL", "2X"]}, {"id": "HVS993MSMB", "marca": "VOSS", "nombre": "Voss 993 Moto-S Integral Negro Mate", "foto": "fotos/HVS993MSMB.jpg", "precio": null, "tallas": ["SM", "MD", "GD"]}, {"id": "HVS993MSGW", "marca": "VOSS", "nombre": "Voss 993 Moto-S Integral Blanco Brillante", "foto": "fotos/HVS993MSGW.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL", "2X"]}, {"id": "HVS993MSAB", "marca": "VOSS", "nombre": "Voss 993 Moto-S Adrenaline Blue Matte", "foto": "fotos/HVS993MSAB.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "2X"]}, {"id": "HVS993MSAR", "marca": "VOSS", "nombre": "Voss 993 Moto-S Adrenaline Red Matte", "foto": "fotos/HVS993MSAR.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL", "2X"]}, {"id": "HVS993SGBI", "marca": "VOSS", "nombre": "Voss 993 Moto-S Negro Brillante Irezumi", "foto": "fotos/HVS993SGBI.jpg", "precio": null, "tallas": ["SM", "MD", "GD", "XL", "2X"]}, {"id": "HZS826B8GB", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK8 GREY/BLACK", "foto": "fotos/HZS826B8GB.jpg", "precio": null, "tallas": ["MD", "GD", "XL", "2X"]}, {"id": "HZS826BOB5", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK15 BLACK/ORANGE", "foto": "fotos/HZS826BOB5.jpg", "precio": null, "tallas": ["MD", "GD", "XL", "2X"]}, {"id": "HZS826FYB7", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK17 FLUO YELLOW/BLACK", "foto": "fotos/HZS826FYB7.jpg", "precio": null, "tallas": ["MD", "GD", "XL", "2X"]}, {"id": "HZS826BPB2", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK2 BLACK GREY/PURPLE", "foto": "fotos/HZS826BPB2.jpg", "precio": null, "tallas": ["GD", "XL", "2X"]}, {"id": "HZS826BBB3", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK3 BLACK/BLUE", "foto": "fotos/HZS826BBB3.jpg", "precio": null, "tallas": ["MD", "GD", "XL", "2X"]}, {"id": "HZS826BBB5", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK5 BLACK/BLUE", "foto": "fotos/HZS826BBB5.jpg", "precio": null, "tallas": ["MD", "GD", "XL", "2X"]}, {"id": "HZS826BGB6", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK16 BLACK/GREEN", "foto": "fotos/HZS826BGB6.jpg", "precio": null, "tallas": ["MD", "GD", "XL", "2X"]}, {"id": "HZS826BGB7", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK7 BLAK/GREEN", "foto": "fotos/HZS826BGB7.jpg", "precio": null, "tallas": ["MD", "GD", "XL", "2X"]}, {"id": "HZS826BYB9", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK9 BLUE/YELLOW", "foto": "fotos/HZS826BYB9.jpg", "precio": null, "tallas": ["MD", "XL", "2X"]}]}</script>
+<script id="datos" type="application/json">{"config": {"whatsapp": "", "precios": false, "repo": "jorgesqyamaha-ux/catalogo-cascos", "prefijo": "PROMO"}, "modelos": [{"id": "HVS350GRBM", "marca": "VOSS", "nombre": "Voss 350 Gromski 3/4 Convertible Negro Mate", "foto": "fotos/HVS350GRBM.jpg", "precio": null, "tallas": [{"codigo": "HVS350GRBMXS", "talla": "XS", "total": 6}, {"codigo": "HVS350GRBMSM", "talla": "SM", "total": 17}, {"codigo": "HVS350GRBMMD", "talla": "MD", "total": 19}, {"codigo": "HVS350GRBMLG", "talla": "LG", "total": 13}, {"codigo": "HVS350GRBMXL", "talla": "XL", "total": 9}, {"codigo": "HVS350GRBM2X", "talla": "2X", "total": 3}]}, {"id": "HVS350GRGM", "marca": "VOSS", "nombre": "Voss 350 Gromski 3/4 Convertible Gris Claro Mate", "foto": "fotos/HVS350GRGM.jpg", "precio": null, "tallas": [{"codigo": "HVS350GRGMXS", "talla": "XS", "total": 6}, {"codigo": "HVS350GRGMSM", "talla": "SM", "total": 16}, {"codigo": "HVS350GRGMMD", "talla": "MD", "total": 21}, {"codigo": "HVS350GRGMLG", "talla": "LG", "total": 10}, {"codigo": "HVS350GRGMXL", "talla": "XL", "total": 12}, {"codigo": "HVS350GRGM2X", "talla": "2X", "total": 6}]}, {"id": "HVS350GRDG", "marca": "VOSS", "nombre": "Voss 350 Gromski 3/4 Convertible Gris Oscuro Mate", "foto": "fotos/HVS350GRDG.jpg", "precio": null, "tallas": [{"codigo": "HVS350GRDGXS", "talla": "XS", "total": 6}, {"codigo": "HVS350GRDGSM", "talla": "SM", "total": 17}, {"codigo": "HVS350GRDGMD", "talla": "MD", "total": 21}, {"codigo": "HVS350GRDGLG", "talla": "LG", "total": 16}, {"codigo": "HVS350GRDGXL", "talla": "XL", "total": 9}, {"codigo": "HVS350GRDG2X", "talla": "2X", "total": 5}]}, {"id": "HVS580CMNM", "marca": "VOSS", "nombre": "Voss 580 Modular Negro Mate", "foto": "fotos/HVS580CMNM.jpg", "precio": null, "tallas": [{"codigo": "HVS580CMNMSM", "talla": "SM", "total": 1}, {"codigo": "HVS580CMNMMD", "talla": "MD", "total": 10}, {"codigo": "HVS580CMNMLG", "talla": "LG", "total": 5}]}, {"id": "HVS580CMBM", "marca": "VOSS", "nombre": "Voss 580 Conquest Modular Blanco Mate", "foto": "fotos/HVS580CMBM.jpg", "precio": null, "tallas": [{"codigo": "HVS580CMBMSM", "talla": "SM", "total": 6}, {"codigo": "HVS580CMBMMD", "talla": "MD", "total": 16}, {"codigo": "HVS580CMBMLG", "talla": "LG", "total": 13}, {"codigo": "HVS580CMBMXL", "talla": "XL", "total": 7}, {"codigo": "HVS580CMBM2X", "talla": "2X", "total": 3}]}, {"id": "HVS580MHFG", "marca": "VOSS", "nombre": "Voss 580 Modular Fluid Graphic", "foto": "fotos/HVS580MHFG.jpg", "precio": null, "tallas": [{"codigo": "HVS580MHFGSM", "talla": "SM", "total": 6}, {"codigo": "HVS580MHFGMD", "talla": "MD", "total": 11}, {"codigo": "HVS580MHFGLG", "talla": "LG", "total": 11}, {"codigo": "HVS580MHFGXL", "talla": "XL", "total": 16}, {"codigo": "HVS580MHFG2X", "talla": "2X", "total": 6}]}, {"id": "HVS580CMMA", "marca": "VOSS", "nombre": "Voss 580 Conquest Modular Neon Mandala", "foto": "fotos/HVS580CMMA.jpg", "precio": null, "tallas": [{"codigo": "HVS580CMMASM", "talla": "SM", "total": 6}, {"codigo": "HVS580CMMAMD", "talla": "MD", "total": 9}, {"codigo": "HVS580CMMALG", "talla": "LG", "total": 9}, {"codigo": "HVS580CMMAXL", "talla": "XL", "total": 3}, {"codigo": "HVS580CMMA2X", "talla": "2X", "total": 5}]}, {"id": "HVS580CQAP", "marca": "VOSS", "nombre": "Voss 580 Conquest Modular Apocalypse Matte", "foto": "fotos/HVS580CQAP.jpg", "precio": null, "tallas": [{"codigo": "HVS580CQAPSM", "talla": "SM", "total": 6}, {"codigo": "HVS580CQAPMD", "talla": "MD", "total": 16}, {"codigo": "HVS580CQAPGD", "talla": "GD", "total": 13}, {"codigo": "HVS580CQAPXL", "talla": "XL", "total": 13}, {"codigo": "HVS580CQAP2X", "talla": "2X", "total": 6}]}, {"id": "HVS988M1MN", "marca": "VOSS", "nombre": "988 Moto-1 Integral Negro Mate", "foto": "fotos/HVS988M1MN.jpg", "precio": null, "tallas": [{"codigo": "HVS988M1MNSM", "talla": "SM", "total": 16}, {"codigo": "HVS988M1MNMD", "talla": "MD", "total": 16}, {"codigo": "HVS988M1MNLG", "talla": "LG", "total": 2}, {"codigo": "HVS988M1MNXL", "talla": "XL", "total": 2}]}, {"id": "HVS988RMAN", "marca": "VOSS", "nombre": "988 Moto-1 Integral Rojo Grafico Mandala Matte", "foto": "fotos/HVS988RMAN.jpg", "precio": null, "tallas": [{"codigo": "HVS988RMANXS", "talla": "XS", "total": 5}, {"codigo": "HVS988RMANSM", "talla": "SM", "total": 17}, {"codigo": "HVS988RMANMD", "talla": "MD", "total": 19}, {"codigo": "HVS988RMANGD", "talla": "GD", "total": 11}, {"codigo": "HVS988RMANXL", "talla": "XL", "total": 10}, {"codigo": "HVS988RMAN2X", "talla": "2X", "total": 6}]}, {"id": "HVS988GTTC", "marca": "VOSS", "nombre": "988 Moto-1 Integral Gloss Two Tone Codex", "foto": "fotos/HVS988GTTC.jpg", "precio": null, "tallas": [{"codigo": "HVS988GTTCXS", "talla": "XS", "total": 6}, {"codigo": "HVS988GTTCSM", "talla": "SM", "total": 18}, {"codigo": "HVS988GTTCMD", "talla": "MD", "total": 20}, {"codigo": "HVS988GTTCGD", "talla": "GD", "total": 23}, {"codigo": "HVS988GTTCXL", "talla": "XL", "total": 16}, {"codigo": "HVS988GTTC2X", "talla": "2X", "total": 5}]}, {"id": "HVS988M1MR", "marca": "VOSS", "nombre": "988 Moto-1 Integral America Rosa Mate Plateado", "foto": "fotos/HVS988M1MR.jpg", "precio": null, "tallas": [{"codigo": "HVS988M1MRXS", "talla": "XS", "total": 4}, {"codigo": "HVS988M1MRSM", "talla": "SM", "total": 15}, {"codigo": "HVS988M1MRMD", "talla": "MD", "total": 19}, {"codigo": "HVS988M1MRLG", "talla": "LG", "total": 21}, {"codigo": "HVS988M1MRXL", "talla": "XL", "total": 16}, {"codigo": "HVS988M1MR2X", "talla": "2X", "total": 6}]}, {"id": "HVS988CSMM", "marca": "VOSS", "nombre": "988 Moto-1 Integral City Scaper Mate", "foto": "fotos/HVS988CSMM.jpg", "precio": null, "tallas": [{"codigo": "HVS988CSMMSM", "talla": "SM", "total": 18}, {"codigo": "HVS988CSMMMD", "talla": "MD", "total": 20}, {"codigo": "HVS988CSMMLG", "talla": "LG", "total": 19}, {"codigo": "HVS988CSMMXL", "talla": "XL", "total": 20}, {"codigo": "HVS988CSMM2X", "talla": "2X", "total": 5}]}, {"id": "HVS988MFGM", "marca": "VOSS", "nombre": "Voss 988 Integral Metal Fractal Graphic Mate", "foto": "fotos/HVS988MFGM.jpg", "precio": null, "tallas": [{"codigo": "HVS988MFGMSM", "talla": "SM", "total": 16}, {"codigo": "HVS988MFGMMD", "talla": "MD", "total": 22}, {"codigo": "HVS988MFGMGD", "talla": "GD", "total": 23}, {"codigo": "HVS988MFGMXL", "talla": "XL", "total": 22}, {"codigo": "HVS988MFGM2X", "talla": "2X", "total": 4}]}, {"id": "HCS988IPOP", "marca": "VOSS", "nombre": "Voss 988 Moto-1 Integral Populace", "foto": "fotos/HCS988IPOP.jpg", "precio": null, "tallas": [{"codigo": "HCS988IPOPSM", "talla": "SM", "total": 18}, {"codigo": "HCS988IPOPMD", "talla": "MD", "total": 24}, {"codigo": "HCS988IPOPGD", "talla": "GD", "total": 20}, {"codigo": "HCS988IPOPXL", "talla": "XL", "total": 21}, {"codigo": "HCS988IPOP2X", "talla": "2X", "total": 5}]}, {"id": "HVS989MBLA", "marca": "VOSS", "nombre": "Voss 989 Moto-V Integral Negro Mate", "foto": "fotos/HVS989MBLA.jpg", "precio": null, "tallas": [{"codigo": "HVS989MBLASM", "talla": "SM", "total": 12}, {"codigo": "HVS989MBLAMD", "talla": "MD", "total": 17}, {"codigo": "HVS989MBLAGD", "talla": "GD", "total": 15}, {"codigo": "HVS989MBLAXL", "talla": "XL", "total": 8}, {"codigo": "HVS989MBLA2X", "talla": "2X", "total": 3}]}, {"id": "HVS989MVBM", "marca": "VOSS", "nombre": "Voss 989 Moto-V Integral Blanco Matte", "foto": "fotos/HVS989MVBM.jpg", "precio": null, "tallas": [{"codigo": "HVS989MVBMSM", "talla": "SM", "total": 12}, {"codigo": "HVS989MVBMMD", "talla": "MD", "total": 16}, {"codigo": "HVS989MVBMGD", "talla": "GD", "total": 15}, {"codigo": "HVS989MVBMXL", "talla": "XL", "total": 9}, {"codigo": "HVS989MVBM2X", "talla": "2X", "total": 5}]}, {"id": "HVS989RENE", "marca": "VOSS", "nombre": "989-V Rei Black Gun Metal Matte", "foto": "fotos/HVS989RENE.jpg", "precio": null, "tallas": [{"codigo": "HVS989RENESM", "talla": "SM", "total": 12}, {"codigo": "HVS989RENEMD", "talla": "MD", "total": 11}, {"codigo": "HVS989RENEGD", "talla": "GD", "total": 9}, {"codigo": "HVS989RENEXL", "talla": "XL", "total": 10}]}, {"id": "HVS989RMPB", "marca": "VOSS", "nombre": "Voss 989 Moto-V Morado/Azul Metálico Mate", "foto": "fotos/HVS989RMPB.jpg", "precio": null, "tallas": [{"codigo": "HVS989RMPBSM", "talla": "SM", "total": 10}, {"codigo": "HVS989RMPBMD", "talla": "MD", "total": 13}, {"codigo": "HVS989RMPBGD", "talla": "GD", "total": 12}, {"codigo": "HVS989RMPBXL", "talla": "XL", "total": 11}, {"codigo": "HVS989RMPB2X", "talla": "2X", "total": 6}]}, {"id": "HVS993MSMB", "marca": "VOSS", "nombre": "Voss 993 Moto-S Integral Negro Mate", "foto": "fotos/HVS993MSMB.jpg", "precio": null, "tallas": [{"codigo": "HVS993MSMBSM", "talla": "SM", "total": 10}, {"codigo": "HVS993MSMBMD", "talla": "MD", "total": 11}, {"codigo": "HVS993MSMBGD", "talla": "GD", "total": 10}]}, {"id": "HVS993MSGW", "marca": "VOSS", "nombre": "Voss 993 Moto-S Integral Blanco Brillante", "foto": "fotos/HVS993MSGW.jpg", "precio": null, "tallas": [{"codigo": "HVS993MSGWSM", "talla": "SM", "total": 12}, {"codigo": "HVS993MSGWMD", "talla": "MD", "total": 18}, {"codigo": "HVS993MSGWGD", "talla": "GD", "total": 22}, {"codigo": "HVS993MSGWXL", "talla": "XL", "total": 10}, {"codigo": "HVS993MSGW2X", "talla": "2X", "total": 11}]}, {"id": "HVS993MSAB", "marca": "VOSS", "nombre": "Voss 993 Moto-S Adrenaline Blue Matte", "foto": "fotos/HVS993MSAB.jpg", "precio": null, "tallas": [{"codigo": "HVS993MSABSM", "talla": "SM", "total": 6}, {"codigo": "HVS993MSABMD", "talla": "MD", "total": 13}, {"codigo": "HVS993MSABGD", "talla": "GD", "total": 10}, {"codigo": "HVS993MSAB2X", "talla": "2X", "total": 6}]}, {"id": "HVS993MSAR", "marca": "VOSS", "nombre": "Voss 993 Moto-S Adrenaline Red Matte", "foto": "fotos/HVS993MSAR.jpg", "precio": null, "tallas": [{"codigo": "HVS993MSARSM", "talla": "SM", "total": 6}, {"codigo": "HVS993MSARMD", "talla": "MD", "total": 17}, {"codigo": "HVS993MSARGD", "talla": "GD", "total": 11}, {"codigo": "HVS993MSARXL", "talla": "XL", "total": 6}, {"codigo": "HVS993MSAR2X", "talla": "2X", "total": 4}]}, {"id": "HVS993SGBI", "marca": "VOSS", "nombre": "Voss 993 Moto-S Negro Brillante Irezumi", "foto": "fotos/HVS993SGBI.jpg", "precio": null, "tallas": [{"codigo": "HVS993SGBISM", "talla": "SM", "total": 6}, {"codigo": "HVS993SGBIMD", "talla": "MD", "total": 16}, {"codigo": "HVS993SGBIGD", "talla": "GD", "total": 15}, {"codigo": "HVS993SGBIXL", "talla": "XL", "total": 6}, {"codigo": "HVS993SGBI2X", "talla": "2X", "total": 6}]}, {"id": "HZS826B8GB", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK8 GREY/BLACK", "foto": "fotos/HZS826B8GB.jpg", "precio": null, "tallas": [{"codigo": "HZS826B8GBMD", "talla": "MD", "total": 9}, {"codigo": "HZS826B8GBGD", "talla": "GD", "total": 19}, {"codigo": "HZS826B8GBXL", "talla": "XL", "total": 17}, {"codigo": "HZS826B8GB2X", "talla": "2X", "total": 1}]}, {"id": "HZS826BOB5", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK15 BLACK/ORANGE", "foto": "fotos/HZS826BOB5.jpg", "precio": null, "tallas": [{"codigo": "HZS826BOB5MD", "talla": "MD", "total": 12}, {"codigo": "HZS826BOB5GD", "talla": "GD", "total": 28}, {"codigo": "HZS826BOB5XL", "talla": "XL", "total": 24}, {"codigo": "HZS826BOB52X", "talla": "2X", "total": 13}]}, {"id": "HZS826FYB7", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK17 FLUO YELLOW/BLACK", "foto": "fotos/HZS826FYB7.jpg", "precio": null, "tallas": [{"codigo": "HZS826FYB7MD", "talla": "MD", "total": 13}, {"codigo": "HZS826FYB7GD", "talla": "GD", "total": 35}, {"codigo": "HZS826FYB7XL", "talla": "XL", "total": 33}, {"codigo": "HZS826FYB72X", "talla": "2X", "total": 7}]}, {"id": "HZS826BPB2", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK2 BLACK GREY/PURPLE", "foto": "fotos/HZS826BPB2.jpg", "precio": null, "tallas": [{"codigo": "HZS826BPB2GD", "talla": "GD", "total": 11}, {"codigo": "HZS826BPB2XL", "talla": "XL", "total": 35}, {"codigo": "HZS826BPB22X", "talla": "2X", "total": 14}]}, {"id": "HZS826BBB3", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK3 BLACK/BLUE", "foto": "fotos/HZS826BBB3.jpg", "precio": null, "tallas": [{"codigo": "HZS826BBB3MD", "talla": "MD", "total": 6}, {"codigo": "HZS826BBB3GD", "talla": "GD", "total": 13}, {"codigo": "HZS826BBB3XL", "talla": "XL", "total": 12}, {"codigo": "HZS826BBB32X", "talla": "2X", "total": 1}]}, {"id": "HZS826BBB5", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK5 BLACK/BLUE", "foto": "fotos/HZS826BBB5.jpg", "precio": null, "tallas": [{"codigo": "HZS826BBB5MD", "talla": "MD", "total": 2}, {"codigo": "HZS826BBB5GD", "talla": "GD", "total": 17}, {"codigo": "HZS826BBB5XL", "talla": "XL", "total": 23}, {"codigo": "HZS826BBB52X", "talla": "2X", "total": 9}]}, {"id": "HZS826BGB6", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK16 BLACK/GREEN", "foto": "fotos/HZS826BGB6.jpg", "precio": null, "tallas": [{"codigo": "HZS826BGB6MD", "talla": "MD", "total": 4}, {"codigo": "HZS826BGB6GD", "talla": "GD", "total": 19}, {"codigo": "HZS826BGB6XL", "talla": "XL", "total": 18}, {"codigo": "HZS826BGB62X", "talla": "2X", "total": 12}]}, {"id": "HZS826BGB7", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK7 BLAK/GREEN", "foto": "fotos/HZS826BGB7.jpg", "precio": null, "tallas": [{"codigo": "HZS826BGB7MD", "talla": "MD", "total": 8}, {"codigo": "HZS826BGB7GD", "talla": "GD", "total": 23}, {"codigo": "HZS826BGB7XL", "talla": "XL", "total": 17}, {"codigo": "HZS826BGB72X", "talla": "2X", "total": 8}]}, {"id": "HZS826BYB9", "marca": "ZEUS", "nombre": "CASCO ZEUS MOD. 826 BK9 BLUE/YELLOW", "foto": "fotos/HZS826BYB9.jpg", "precio": null, "tallas": [{"codigo": "HZS826BYB9MD", "talla": "MD", "total": 10}, {"codigo": "HZS826BYB9XL", "talla": "XL", "total": 27}, {"codigo": "HZS826BYB92X", "talla": "2X", "total": 11}]}]}</script>
 <script>
 (function () {
   const D = JSON.parse(document.getElementById('datos').textContent);
   const cfg = D.config, modelos = D.modelos;
   const $ = id => document.getElementById(id);
-  const fmt = n => n.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+  const fmt = n => Number(n).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
   const ORDEN = ['XS','S','SM','CH','M','MD','G','GD','LG','XL','2X','XXL'];
   const ETIQ = { SM:'CH', S:'CH', MD:'M', GD:'G', LG:'G', XL:'XL', '2X':'2XL', XS:'XS' };
+  const NOMBRE = { XS:'extra chico', CH:'chico', M:'mediano', G:'grande', XL:'extra grande', '2XL':'doble extra grande' };
+  const et = t => ETIQ[t] || t;
+  const porCodigo = {};
+  modelos.forEach(m => { m.tallas.sort((a, b) => ORDEN.indexOf(a.talla) - ORDEN.indexOf(b.talla)); m.tallas.forEach(t => porCodigo[t.codigo] = { m, t }); });
   const marcas = [...new Set(modelos.map(m => m.marca))];
-  const tallas = [...new Set(modelos.flatMap(m => m.tallas.map(t => ETIQ[t] || t)))]
-    .sort((a, b) => ['XS','CH','M','G','XL','2XL'].indexOf(a) - ['XS','CH','M','G','XL','2XL'].indexOf(b));
-  let marca = 'Todas', talla = null, q = '';
+  const tallasFiltro = ['XS','CH','M','G','XL','2XL'].filter(x => modelos.some(m => m.tallas.some(t => et(t.talla) === x)));
 
+  /* ---------- Existencias: stock.json que publica el bot en el repositorio ---------- */
+  let stock = Object.fromEntries(Object.keys(porCodigo).map(c => [c, porCodigo[c].t.total]));
+  const libre = c => Math.max(0, Number(stock[c] ?? 0));
+  const libreModelo = m => m.tallas.reduce((s, t) => s + libre(t.codigo), 0);
+
+  async function cargarStock() {
+    const fuentes = [];
+    if (cfg.repo) fuentes.push([`https://api.github.com/repos/${cfg.repo}/contents/stock.json?ref=main&t=${Date.now()}`,
+      { headers: { Accept: 'application/vnd.github.raw+json' }, cache: 'no-store' }]);
+    fuentes.push([`stock.json?t=${Date.now()}`, { cache: 'no-store' }]);
+    for (const [url, op] of fuentes) {
+      try {
+        const r = await fetch(url, op);
+        if (!r.ok) continue;
+        const j = await r.json();
+        if (!j || !j.disponibles) continue;
+        stock = Object.fromEntries(Object.keys(porCodigo).map(c => [c, j.disponibles[c] ?? 0]));
+        const f = j.actualizado ? new Date(j.actualizado) : null;
+        const min = f ? Math.round((Date.now() - f) / 60000) : null;
+        const el = $('stockInfo');
+        el.textContent = !f ? 'Existencias actualizadas'
+          : `Existencias actualizadas ${min < 1 ? 'hace menos de un minuto' : min < 60 ? `hace ${min} min` : 'el ' + f.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' })}`;
+        el.classList.toggle('viejo', min !== null && min > 24 * 60);
+        return true;
+      } catch (e) { /* probar la siguiente fuente */ }
+    }
+    $('stockInfo').textContent = 'No se pudieron consultar las existencias en vivo; se muestran las del catálogo. El asistente las valida al confirmar.';
+    $('stockInfo').classList.add('viejo');
+    return false;
+  }
+
+  /* ---------- Pedido (se guarda en este navegador) ---------- */
+  const LS = 'pedido_promo_cascos';
+  let pedido = {};
+  try { pedido = JSON.parse(localStorage.getItem(LS) || '{}') || {}; } catch (e) { pedido = {}; }
+  for (const c of Object.keys(pedido)) if (!porCodigo[c] || !(pedido[c] > 0)) delete pedido[c];
+  const guardar = () => { try { localStorage.setItem(LS, JSON.stringify(pedido)); } catch (e) {} };
+  const piezas = () => Object.values(pedido).reduce((s, n) => s + n, 0);
+  const enPedidoModelo = m => m.tallas.reduce((s, t) => s + (pedido[t.codigo] || 0), 0);
+
+  function ajustarAStock() {
+    const cambios = [];
+    for (const [c, n] of Object.entries(pedido)) {
+      const l = libre(c);
+      if (n > l) {
+        const { m, t } = porCodigo[c];
+        cambios.push(`${m.nombre} ${et(t.talla)}: ${l ? `solo quedan ${l}` : 'se agotó'}`);
+        if (l) pedido[c] = l; else delete pedido[c];
+      }
+    }
+    if (cambios.length) guardar();
+    return cambios;
+  }
+
+  /* ---------- Interfaz ---------- */
+  let marca = 'Todas', talla = null, q = '';
   $('sub').textContent = `${modelos.length} modelos · ${marcas.join(' y ')}`;
-  const ej = `${cfg.prefijo} ${modelos[0] ? modelos[0].id : ''} 2 CH 1 M 3 G`;
-  $('como').innerHTML = `<b>Cómo pedir:</b> ${cfg.whatsapp ? 'toca «Pedir por WhatsApp»' : 'copia el código, pégalo en el chat de WhatsApp'} y agrega tallas y cantidades. Ejemplo: <code>${ej}</code>`;
-  $('nota').textContent = 'Tallas: XS, CH, M, G, XL y 2XL. Antes de apartar, el asistente te muestra el resumen para que lo confirmes; la disponibilidad se valida en ese momento.';
+  $('como').innerHTML = '<b>Cómo pedir:</b> toca «Agregar», elige tallas y cantidades y, al terminar, envía tu pedido por WhatsApp. El asistente lo confirma contigo y lo pasa al área comercial.';
 
   function boton(label, pressed, onClick, cls) {
     const b = document.createElement('button');
     b.type = 'button'; b.textContent = label; b.className = cls || '';
-    b.setAttribute('aria-pressed', pressed); b.onclick = onClick; return b;
+    if (pressed !== null) b.setAttribute('aria-pressed', pressed);
+    b.onclick = onClick; return b;
   }
+  function aviso(txt) { const t = $('toast'); t.textContent = txt; t.classList.add('on'); clearTimeout(aviso.h); aviso.h = setTimeout(() => t.classList.remove('on'), 2600); }
+
   function pintarFiltros() {
-    $('tabs').replaceChildren(...['Todas', ...marcas].map(m =>
-      boton(m, m === marca, () => { marca = m; pintarFiltros(); pintar(); }, 'tab')));
-    $('tallas').replaceChildren(...tallas.map(t =>
-      boton(t, t === talla, () => { talla = talla === t ? null : t; pintarFiltros(); pintar(); })));
+    $('tabs').replaceChildren(...['Todas', ...marcas].map(m => boton(m, m === marca, () => { marca = m; pintarFiltros(); pintar(); }, 'tab')));
+    $('tallas').replaceChildren(...tallasFiltro.map(t => boton(t, t === talla, () => { talla = talla === t ? null : t; pintarFiltros(); pintar(); })));
   }
-  function aviso(txt) { const t = $('toast'); t.textContent = txt; t.classList.add('on'); setTimeout(() => t.classList.remove('on'), 2200); }
 
   function tarjeta(m) {
     const el = document.createElement('article');
-    el.className = 'card'; el.id = m.id;
-    const ts = [...m.tallas].sort((a, b) => ORDEN.indexOf(a) - ORDEN.indexOf(b)).map(t => ETIQ[t] || t);
-    const msg = `${cfg.prefijo} ${m.id} `;
+    const disp = libreModelo(m), mio = enPedidoModelo(m);
+    el.className = 'card' + (disp ? '' : ' agotado'); el.id = m.id;
     el.innerHTML = `
-      <button class="ph" type="button" aria-label="Ampliar foto">${m.foto ? `<img loading="lazy" alt="" src="${m.foto}">` : '<span class="code">Sin foto</span>'}</button>
+      <button class="ph" type="button" aria-label="Ampliar foto">${m.foto ? '<img loading="lazy" alt="">' : '<span class="code">Sin foto</span>'}${mio ? `<span class="badge">${mio} en tu pedido</span>` : ''}</button>
       <div class="body">
-        <div class="brand">${m.marca}</div>
-        <h2 class="name"></h2>
-        <div class="sizes">${ts.map(t => `<span>${t}</span>`).join('')}</div>
+        <div class="brand"></div><h2 class="name"></h2>
+        <div class="sizes">${m.tallas.map(t => { const l = libre(t.codigo); return `<span class="${l ? '' : 'cero'}" title="${NOMBRE[et(t.talla)] || ''}">${et(t.talla)}<small>${l}</small></span>`; }).join('')}</div>
         ${cfg.precios && m.precio ? `<div class="price">Precio especial <b>${fmt(m.precio)}</b></div>` : ''}
-        <div class="code">Código ${m.id}</div>
-        <div class="actions"></div>
+        <div class="code"></div><div class="actions"></div>
       </div>`;
+    el.querySelector('.brand').textContent = m.marca;
     el.querySelector('.name').textContent = m.nombre;
-    el.querySelector('img') && el.querySelector('img').setAttribute('alt', m.nombre);
-    el.querySelector('.ph').onclick = () => {
-      if (!m.foto) return;
-      const d = $('zoom'); d.querySelector('img').src = m.foto; d.querySelector('p').textContent = m.nombre; d.showModal();
-    };
-    const acc = el.querySelector('.actions');
-    if (cfg.whatsapp) {
-      const a = document.createElement('a');
-      a.className = 'btn wa'; a.target = '_blank'; a.rel = 'noopener';
-      a.href = `https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(msg)}`;
-      a.textContent = 'Pedir por WhatsApp'; acc.append(a);
-    } else {
-      acc.append(boton('Copiar código', false, async () => {
-        try { await navigator.clipboard.writeText(msg); aviso(`Copiado. Pégalo en WhatsApp y agrega tallas: «${msg}2 CH 1 M»`); }
-        catch (e) { aviso(msg); }
-      }, 'btn copy'));
-    }
+    el.querySelector('.code').textContent = `Código ${m.id}`;
+    const img = el.querySelector('img'); if (img) { img.src = m.foto; img.alt = m.nombre; }
+    el.querySelector('.ph').onclick = () => { if (!m.foto) return; const d = $('zoom'); d.querySelector('img').src = m.foto; d.querySelector('p').textContent = m.nombre; d.showModal(); };
+    const b = boton(disp ? (mio ? 'Editar' : 'Agregar') : 'Agotado', null, () => abrirModelo(m), mio ? 'btn sec' : 'btn');
+    b.disabled = !disp && !mio;
+    el.querySelector('.actions').append(b);
     return el;
   }
 
@@ -171,17 +265,135 @@
     const qq = n(q);
     const lista = modelos.filter(m =>
       (marca === 'Todas' || m.marca === marca) &&
-      (!talla || m.tallas.some(t => (ETIQ[t] || t) === talla)) &&
-      (!qq || n(`${m.nombre} ${m.id} ${m.marca}`).includes(qq)));
+      (!talla || m.tallas.some(t => et(t.talla) === talla && libre(t.codigo) > 0)) &&
+      (!qq || n(`${m.nombre} ${m.id} ${m.marca}`).includes(qq)))
+      .sort((a, b) => (libreModelo(b) > 0) - (libreModelo(a) > 0));
     $('count').textContent = `${lista.length} modelo${lista.length === 1 ? '' : 's'}`;
     $('grid').replaceChildren(...(lista.length ? lista.map(tarjeta) : [Object.assign(document.createElement('div'), { className: 'empty', textContent: 'No hay modelos con ese filtro.' })]));
+    pintarBarra();
   }
 
-  $('q').addEventListener('input', e => { q = e.target.value; pintar(); });
-  $('zoom').addEventListener('click', e => e.currentTarget.close());
-  pintarFiltros(); pintar();
+  function pintarBarra() {
+    const p = piezas(), mods = modelos.filter(m => enPedidoModelo(m)).length;
+    $('cartbar').classList.toggle('on', p > 0);
+    $('cartTxt').innerHTML = `Tu pedido: <b>${p} casco${p === 1 ? '' : 's'}</b> · ${mods} modelo${mods === 1 ? '' : 's'}`;
+  }
 
-  // Enlace directo a un modelo: .../#HZS826B8GB
+  function stepper(valor, max, onChange) {
+    const w = document.createElement('div'); w.className = 'step';
+    const inp = Object.assign(document.createElement('input'), { type: 'number', inputMode: 'numeric', min: 0, max, value: valor });
+    const menos = boton('−', null, () => set(Number(inp.value) - 1));
+    const mas = boton('+', null, () => set(Number(inp.value) + 1));
+    menos.setAttribute('aria-label', 'Quitar uno'); mas.setAttribute('aria-label', 'Agregar uno');
+    inp.setAttribute('aria-label', 'Cantidad');
+    function set(v) {
+      v = Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+      if (Number(inp.value) !== v) inp.value = v;
+      menos.disabled = v <= 0; mas.disabled = v >= max; onChange(v);
+    }
+    inp.addEventListener('input', () => { if (inp.value !== '') set(inp.value); });
+    inp.addEventListener('blur', () => set(inp.value));
+    w.append(menos, inp, mas); menos.disabled = valor <= 0; mas.disabled = valor >= max;
+    return w;
+  }
+
+  /* --- Elegir tallas de un modelo --- */
+  let borrador = {};
+  function abrirModelo(m) {
+    const d = $('dlgModelo');
+    d.querySelector('.dlg-h img').src = m.foto || ''; d.querySelector('.dlg-h img').alt = m.nombre;
+    d.querySelector('.dlg-h h3').textContent = m.nombre;
+    borrador = Object.fromEntries(m.tallas.map(t => [t.codigo, Math.min(pedido[t.codigo] || 0, libre(t.codigo))]));
+    const cuerpo = d.querySelector('.dlg-b'); cuerpo.replaceChildren();
+    for (const t of m.tallas) {
+      const l = libre(t.codigo);
+      const f = document.createElement('div'); f.className = 'fila';
+      f.innerHTML = `<div class="t"><b>${et(t.talla)}</b> <span>${NOMBRE[et(t.talla)] || ''}</span><div>${l ? `${l} disponible${l === 1 ? '' : 's'}` : 'Agotado'}</div></div>`;
+      f.append(stepper(borrador[t.codigo], l, v => { borrador[t.codigo] = v; }));
+      cuerpo.append(f);
+    }
+    if (cfg.precios && m.precio) cuerpo.insertAdjacentHTML('beforeend', `<p class="nota">Precio especial ${fmt(m.precio)} c/u</p>`);
+    $('guardarModelo').onclick = () => {
+      let total = 0;
+      for (const [c, n] of Object.entries(borrador)) { if (n > 0) { pedido[c] = n; total += n; } else delete pedido[c]; }
+      guardar(); d.close(); pintar();
+      aviso(total ? `${total} casco${total === 1 ? '' : 's'} de este modelo en tu pedido` : 'Modelo quitado de tu pedido');
+    };
+    d.showModal();
+  }
+
+  /* --- Ver y enviar el pedido --- */
+  function mensajePedido() {
+    const lineas = Object.entries(pedido).map(([c, n]) => { const { m, t } = porCodigo[c]; return `${c} x${n} · ${m.nombre} ${et(t.talla)}`; });
+    const p = piezas();
+    return ['PEDIDO PROMO', ...lineas, `Total: ${p} casco${p === 1 ? '' : 's'}`].join('\n');
+  }
+
+  function abrirPedido(alertas) {
+    const d = $('dlgPedido'), cuerpo = $('pedidoLineas'), acc = $('pedidoAcciones');
+    cuerpo.replaceChildren(); acc.replaceChildren();
+    if (alertas && alertas.length) {
+      const a = document.createElement('div'); a.className = 'alerta';
+      a.textContent = 'Ajustamos tu pedido con las existencias actuales: ' + alertas.join(' · ');
+      cuerpo.append(a);
+    }
+    const codigos = Object.keys(pedido).sort((a, b) =>
+      modelos.indexOf(porCodigo[a].m) - modelos.indexOf(porCodigo[b].m) || ORDEN.indexOf(porCodigo[a].t.talla) - ORDEN.indexOf(porCodigo[b].t.talla));
+    if (!codigos.length) {
+      cuerpo.insertAdjacentHTML('beforeend', '<p class="empty">Tu pedido está vacío.</p>');
+      if (!d.open) d.showModal(); return;
+    }
+    for (const c of codigos) {
+      const { m, t } = porCodigo[c];
+      const f = document.createElement('div'); f.className = 'fila';
+      f.innerHTML = '<div class="t"><b></b><div></div></div>';
+      f.querySelector('b').textContent = m.nombre;
+      f.querySelector('.t div').textContent = `Talla ${et(t.talla)} · ${c}`;
+      f.append(stepper(pedido[c], libre(c), v => { if (v > 0) pedido[c] = v; else delete pedido[c]; guardar(); pintarBarra(); resumen(); }));
+      cuerpo.append(f);
+    }
+    const res = document.createElement('p'); res.className = 'nota';
+    function resumen() {
+      const p = piezas();
+      const imp = cfg.precios ? Object.entries(pedido).reduce((s, [c, n]) => s + (porCodigo[c].m.precio || 0) * n, 0) : 0;
+      res.textContent = `${p} casco${p === 1 ? '' : 's'}${imp ? ` · ${fmt(imp)} precio especial` : ''}. Las piezas se apartan cuando confirmas en WhatsApp.`;
+    }
+    resumen();
+
+    const enviar = boton(cfg.whatsapp ? 'Enviar pedido por WhatsApp' : 'Copiar pedido para WhatsApp', null, async () => {
+      enviar.disabled = true;
+      await cargarStock();
+      const cambios = ajustarAStock();
+      pintar();
+      if (cambios.length) { abrirPedido(cambios); return; }
+      if (!piezas()) { enviar.disabled = false; return; }
+      const msg = mensajePedido();
+      if (cfg.whatsapp) {
+        window.open(`https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+      } else {
+        try { await navigator.clipboard.writeText(msg); aviso('Pedido copiado. Pégalo en el chat de WhatsApp del asistente.'); }
+        catch (e) { window.prompt('Copia este texto y pégalo en WhatsApp:', msg); }
+      }
+      enviar.disabled = false;
+    }, cfg.whatsapp ? 'btn wa' : 'btn');
+    const vaciar = boton('Vaciar pedido', null, () => {
+      if (window.confirm('¿Vaciar todo tu pedido?')) { pedido = {}; guardar(); d.close(); pintar(); }
+    }, 'btn sec');
+    acc.append(res, enviar, vaciar);
+    if (!d.open) d.showModal();
+  }
+
+  document.querySelectorAll('dialog .x').forEach(b => b.onclick = () => { b.closest('dialog').close(); pintar(); });
+  $('zoom').addEventListener('click', e => e.currentTarget.close());
+  $('verPedido').onclick = () => abrirPedido();
+  $('q').addEventListener('input', e => { q = e.target.value; pintar(); });
+
+  pintarFiltros(); pintar();
+  cargarStock().then(() => {
+    const c = ajustarAStock(); pintar();
+    if (c.length) aviso('Algunas piezas de tu pedido ya no están disponibles; revisa tu pedido.');
+  });
+
   const h = decodeURIComponent(location.hash.slice(1));
   if (h) { const c = document.getElementById(h); if (c) { c.classList.add('hl'); c.scrollIntoView({ block: 'center' }); } }
 })();
