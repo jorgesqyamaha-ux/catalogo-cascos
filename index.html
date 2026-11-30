@@ -230,7 +230,7 @@
   /* ---------- Interfaz ---------- */
   let marca = 'Todas', talla = null, q = '';
   $('sub').textContent = `${modelos.length} modelos · ${marcas.join(' y ')}`;
-  $('como').innerHTML = '<b>Cómo pedir:</b> toca «Agregar» y elige tallas y cantidades. En «Ver pedido» escribe tu correo de distribuidor: verás tus precios especiales y el total antes de confirmar.';
+  $('como').innerHTML = '<b>Cómo pedir:</b> toca «Agregar» y elige tallas y cantidades. En «Ver pedido» revisa tus piezas, escribe tu correo de distribuidor y confirma.';
 
   function boton(label, pressed, onClick, cls) {
     const b = document.createElement('button');
@@ -368,7 +368,7 @@
       cuerpo.append(f);
     }
     const res = document.createElement('p'); res.className = 'nota';
-    const resumen = () => { const p = piezas(); res.textContent = `${p} casco${p === 1 ? '' : 's'}. En el siguiente paso verás los precios y el total.`; };
+    const resumen = () => { const p = piezas(); res.textContent = `${p} casco${p === 1 ? '' : 's'}. En el siguiente paso confirmas con tu correo de distribuidor.`; };
     resumen();
     const seguir = boton('Continuar', null, () => { if (!piezas()) return; pasoCorreo(); }, 'btn');
     if (!cfg.api) { seguir.disabled = true; res.textContent = 'Los pedidos en línea aún no están activos.'; }
@@ -388,12 +388,12 @@
         <p class="err" id="errCorreo" role="alert"></p>
         <label for="inNota">Nota para ventas <span>(opcional)</span></label>
         <textarea id="inNota" rows="2" maxlength="500" placeholder="Ej. sucursal de entrega, horario…"></textarea>
-        <p class="nota">Usa el correo con el que estás dado de alta como distribuidor. Con él verás tus precios especiales y recibirás la confirmación.</p>
+        <p class="nota">Usa el correo con el que estás dado de alta como distribuidor. Ahí recibirás la confirmación de tu pedido.</p>
       </form>`);
     $('inCorreo').value = correo; $('inNota').value = nota;
     $('inCorreo').addEventListener('input', () => { $('errCorreo').textContent = ''; });
     if (error) $('errCorreo').textContent = error;
-    const ver = boton('Ver precios y total', null, () => $('fCorreo').requestSubmit(), 'btn');
+    const ver = boton('Revisar pedido', null, () => $('fCorreo').requestSubmit(), 'btn');
     const atras = boton('Regresar', null, () => abrirPedido(), 'btn sec');
     acc.append(ver, atras);
     $('fCorreo').onsubmit = async ev => {
@@ -401,13 +401,13 @@
       correo = $('inCorreo').value.trim().toLowerCase(); nota = $('inNota').value.trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { $('errCorreo').textContent = 'Escribe un correo válido.'; $('inCorreo').focus(); return; }
       try { localStorage.setItem(LS_CORREO, correo); } catch (e) {}
-      ver.disabled = true; ver.textContent = 'Consultando precios…'; $('errCorreo').textContent = '';
+      ver.disabled = true; ver.textContent = 'Revisando existencias…'; $('errCorreo').textContent = '';
       try {
         const r = await api({ accion: 'cotizar', email: correo, lineas: lineasPedido() });
-        if (!r.ok) { ver.disabled = false; ver.textContent = 'Ver precios y total'; $('errCorreo').textContent = r.error || 'No se pudo cotizar.'; return; }
+        if (!r.ok) { ver.disabled = false; ver.textContent = 'Revisar pedido'; $('errCorreo').textContent = r.error || 'No se pudo revisar tu pedido.'; return; }
         pasoCotizacion(r);
       } catch (e) {
-        ver.disabled = false; ver.textContent = 'Ver precios y total';
+        ver.disabled = false; ver.textContent = 'Revisar pedido';
         $('errCorreo').textContent = 'No hay conexión con el sistema de pedidos. Intenta de nuevo.';
       }
     };
@@ -421,21 +421,26 @@
       pedido = Object.fromEntries((r.lineas || []).map(l => [l.codigo, l.cantidad])); guardar(); pintar();
     }
     idem = uid();
-    const { cuerpo, acc } = marco('Precios y total');
+    const conPrecios = r.precios !== false && r.total != null;
+    const { cuerpo, acc } = marco(conPrecios ? 'Precios y total' : 'Revisa tu pedido');
     if (r.distribuidor && r.distribuidor.nombre) cuerpo.insertAdjacentHTML('beforeend', `<p class="hola"></p>`), cuerpo.querySelector('.hola').textContent = `Hola, ${r.distribuidor.nombre}${r.distribuidor.empresa ? ' · ' + r.distribuidor.empresa : ''}`;
     if (aviso) alerta(cuerpo, aviso);
     if (r.avisos && r.avisos.length) alerta(cuerpo, r.avisos.join(' '));
     if (!r.lineas || !r.lineas.length) { cuerpo.insertAdjacentHTML('beforeend', '<p class="empty">Ninguna pieza de tu pedido tiene existencia.</p>'); acc.append(boton('Volver al catálogo', null, () => $('dlgPedido').close(), 'btn')); return; }
     const tabla = document.createElement('table'); tabla.className = 'cot';
-    tabla.innerHTML = '<thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead><tbody></tbody>';
+    tabla.innerHTML = conPrecios ? '<thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead><tbody></tbody>'
+      : '<thead><tr><th>Producto</th><th>Cant.</th></tr></thead><tbody></tbody>';
     for (const l of r.lineas) {
       const tr = document.createElement('tr');
-      tr.innerHTML = '<td><b></b><small></small></td><td class="n"></td><td class="n"></td><td class="n"></td>';
+      tr.innerHTML = '<td><b></b><small></small></td><td class="n"></td>' + (conPrecios ? '<td class="n"></td><td class="n"></td>' : '');
       tr.querySelector('b').textContent = l.modelo; tr.querySelector('small').textContent = `Talla ${l.talla} · ${l.codigo}`;
-      tr.children[1].textContent = l.cantidad; tr.children[2].textContent = fmt(l.precio); tr.children[3].textContent = fmt(l.importe);
+      tr.children[1].textContent = l.cantidad;
+      if (conPrecios) { tr.children[2].textContent = fmt(l.precio); tr.children[3].textContent = fmt(l.importe); }
       tabla.tBodies[0].append(tr);
     }
-    tabla.insertAdjacentHTML('beforeend', `<tfoot><tr><td>Total</td><td class="n">${r.piezas}</td><td></td><td class="n">${fmt(r.total)}</td></tr></tfoot>`);
+    tabla.insertAdjacentHTML('beforeend', conPrecios
+      ? `<tfoot><tr><td>Total</td><td class="n">${r.piezas}</td><td></td><td class="n">${fmt(r.total)}</td></tr></tfoot>`
+      : `<tfoot><tr><td>Total de piezas</td><td class="n">${r.piezas}</td></tr></tfoot>`);
     cuerpo.append(tabla);
     if (r.leyenda) { const p = document.createElement('p'); p.className = 'nota'; p.textContent = r.leyenda; cuerpo.append(p); }
     const conf = boton('Confirmar pedido', null, async () => {
@@ -458,7 +463,7 @@
     const { cuerpo, acc } = marco('¡Pedido recibido!');
     cuerpo.insertAdjacentHTML('beforeend', `<div class="exito"><div class="folio"></div><p></p><p class="nota"></p></div>`);
     cuerpo.querySelector('.folio').textContent = res.folio;
-    cuerpo.querySelector('.exito p').textContent = `${res.piezas} casco${res.piezas === 1 ? '' : 's'} · ${fmt(res.total)}. Tus piezas quedaron apartadas.`;
+    cuerpo.querySelector('.exito p').textContent = `${res.piezas} casco${res.piezas === 1 ? '' : 's'}${res.total != null ? ' · ' + fmt(res.total) : ''}. Tus piezas quedaron apartadas.`;
     cuerpo.querySelector('.exito .nota').textContent = `Te enviamos el detalle a ${correo}. El área comercial confirmará tu pedido y te avisará por correo.`;
     acc.append(boton('Seguir viendo el catálogo', null, () => $('dlgPedido').close(), 'btn'));
     cargarStock().then(pintar);
