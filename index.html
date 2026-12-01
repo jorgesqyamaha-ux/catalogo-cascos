@@ -388,7 +388,7 @@
         <p class="err" id="errCorreo" role="alert"></p>
         <label for="inNota">Nota para ventas <span>(opcional)</span></label>
         <textarea id="inNota" rows="2" maxlength="500" placeholder="Ej. sucursal de entrega, horario…"></textarea>
-        <p class="nota">Usa el correo con el que estás dado de alta como distribuidor. Ahí recibirás la confirmación de tu pedido.</p>
+        <p class="nota">Ahí recibirás la confirmación de tu pedido. Si es tu primer pedido, te pediremos unos datos para registrarte.</p>
       </form>`);
     $('inCorreo').value = correo; $('inNota').value = nota;
     $('inCorreo').addEventListener('input', () => { $('errCorreo').textContent = ''; });
@@ -404,6 +404,7 @@
       ver.disabled = true; ver.textContent = 'Revisando existencias…'; $('errCorreo').textContent = '';
       try {
         const r = await api({ accion: 'cotizar', email: correo, lineas: lineasPedido() });
+        if (!r.ok && r.codigo === 'no_registrado') return pasoRegistro();
         if (!r.ok) { ver.disabled = false; ver.textContent = 'Revisar pedido'; $('errCorreo').textContent = r.error || 'No se pudo revisar tu pedido.'; return; }
         pasoCotizacion(r);
       } catch (e) {
@@ -412,6 +413,56 @@
       }
     };
     setTimeout(() => { if (!correo) $('inCorreo').focus(); }, 50);
+  }
+
+  // Paso 2b: registro de distribuidor nuevo (solo la primera vez)
+  let registro = { empresa: '', solicitante: '', telefono: '' };
+  try { registro = Object.assign(registro, JSON.parse(localStorage.getItem('pedido_promo_registro') || '{}')); } catch (e) {}
+  function pasoRegistro(error, campo) {
+    const { cuerpo, acc } = marco('Regístrate para continuar');
+    cuerpo.insertAdjacentHTML('beforeend', `
+      <form class="form" id="fReg" novalidate>
+        <p class="nota" style="margin-top:4px">Es tu primer pedido con este correo. Déjanos tus datos (solo esta vez) y continúa con tu pedido.</p>
+        <label for="rEmpresa">Nombre del distribuidor</label>
+        <input id="rEmpresa" autocomplete="organization" required placeholder="Ej. Motos del Centro">
+        <label for="rSolicitante">Nombre de quien solicita</label>
+        <input id="rSolicitante" autocomplete="name" required placeholder="Nombre y apellido">
+        <label for="rTelefono">Teléfono</label>
+        <input id="rTelefono" type="tel" autocomplete="tel" inputmode="tel" required placeholder="10 dígitos">
+        <label for="rCorreo">Correo</label>
+        <input id="rCorreo" type="email" autocomplete="email" inputmode="email" required>
+        <p class="err" id="errReg" role="alert"></p>
+      </form>`);
+    $('rEmpresa').value = registro.empresa; $('rSolicitante').value = registro.solicitante;
+    $('rTelefono').value = registro.telefono; $('rCorreo').value = correo;
+    cuerpo.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { $('errReg').textContent = ''; }));
+    if (error) { $('errReg').textContent = error; const f = { empresa: 'rEmpresa', solicitante: 'rSolicitante', telefono: 'rTelefono', email: 'rCorreo' }[campo]; if (f) setTimeout(() => $(f).focus(), 50); }
+    const enviar = boton('Registrarme y continuar', null, () => $('fReg').requestSubmit(), 'btn');
+    acc.append(enviar, boton('Usar otro correo', null, () => pasoCorreo(), 'btn sec'));
+    $('fReg').onsubmit = async ev => {
+      ev.preventDefault();
+      registro = { empresa: $('rEmpresa').value.trim(), solicitante: $('rSolicitante').value.trim(), telefono: $('rTelefono').value.trim() };
+      correo = $('rCorreo').value.trim().toLowerCase();
+      const err = !registro.empresa ? ['Escribe el nombre del distribuidor.', 'rEmpresa']
+        : !registro.solicitante ? ['Escribe el nombre de quien solicita.', 'rSolicitante']
+        : registro.telefono.replace(/\D/g, '').length < 10 ? ['Escribe un teléfono de 10 dígitos.', 'rTelefono']
+        : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) ? ['Escribe un correo válido.', 'rCorreo'] : null;
+      if (err) { $('errReg').textContent = err[0]; $(err[1]).focus(); return; }
+      try { localStorage.setItem('pedido_promo_registro', JSON.stringify(registro)); localStorage.setItem(LS_CORREO, correo); } catch (e) {}
+      enviar.disabled = true; enviar.textContent = 'Registrando…';
+      try {
+        const r = await api({ accion: 'registrar', email: correo, ...registro });
+        if (!r.ok) { enviar.disabled = false; enviar.textContent = 'Registrarme y continuar'; return pasoRegistro(r.error, r.campo); }
+        enviar.textContent = 'Revisando existencias…';
+        const c = await api({ accion: 'cotizar', email: correo, lineas: lineasPedido() });
+        if (!c.ok) { enviar.disabled = false; enviar.textContent = 'Registrarme y continuar'; $('errReg').textContent = c.error || 'No se pudo revisar tu pedido.'; return; }
+        pasoCotizacion(c);
+      } catch (e) {
+        enviar.disabled = false; enviar.textContent = 'Registrarme y continuar';
+        $('errReg').textContent = 'No hay conexión con el sistema de pedidos. Intenta de nuevo.';
+      }
+    };
+    if (!error) setTimeout(() => $(registro.empresa ? 'rSolicitante' : 'rEmpresa').focus(), 50);
   }
 
   // Paso 3: precios y total
@@ -449,6 +500,7 @@
         const res = await api({ accion: 'confirmar', email: correo, nota, lineas: r.lineas.map(l => ({ codigo: l.codigo, cantidad: l.cantidad })), idempotencia: idem });
         if (res.ok) return pasoExito(res);
         if (res.motivo === 'stock') return pasoCotizacion(res, res.error);
+        if (res.codigo === 'no_registrado') return pasoRegistro();
         if (res.campo === 'email') return pasoCorreo(res.error);
         conf.disabled = false; conf.textContent = 'Confirmar pedido'; aviso_(res.error || 'No se pudo confirmar.');
       } catch (e) { conf.disabled = false; conf.textContent = 'Confirmar pedido'; aviso_('No hay conexión con el sistema de pedidos. Intenta de nuevo.'); }
