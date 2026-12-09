@@ -70,6 +70,19 @@
   .cartbar .wrap{display:flex;align-items:center;gap:12px}
   .cartbar .txt{flex:1;font-size:14px}.cartbar .txt b{font-size:16px}
   .cartbar .btn{flex:0 0 auto;background:var(--accent)}
+  .cartbar .btn.sec{background:rgba(255,255,255,.14);color:#fff}
+  .cartbar .btn:disabled{background:rgba(255,255,255,.1);color:rgba(255,255,255,.45)}
+  .cartbar .sub2{color:#aab0ba;font-size:13px}
+  .cupo{margin:10px 0 2px;padding:8px 10px;background:#eef6f0;color:var(--ok);border-radius:10px;font-size:13.5px;font-weight:600}
+  ul.vins{list-style:none;margin:8px 0;padding:0;font-size:13.5px}
+  ul.vins li{display:grid;grid-template-columns:20px 1fr;column-gap:6px;padding:7px 0;border-bottom:1px solid var(--line)}
+  ul.vins code{font:600 13.5px ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.02em;word-break:break-all}
+  ul.vins small{grid-column:2;color:var(--accent);font-size:12px}
+  ul.vins .ok .ico{color:var(--ok);font-weight:800}ul.vins .no .ico{color:var(--accent);font-weight:800}
+  ul.vins .no code{color:#8a8f98;text-decoration:line-through}
+  #inVins{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;text-transform:uppercase}
+  .datos{font-size:13.5px;background:#fafaf8;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:4px 0 8px}
+  .datos p{margin:4px 0}.datos .lv{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;word-break:break-all}
 
   dialog{border:0;border-radius:var(--radius);padding:0;width:min(94vw,560px);max-height:90vh;background:#fff;color:var(--ink)}
   dialog::backdrop{background:rgba(10,10,12,.7)}
@@ -142,13 +155,10 @@
 
 <footer><div class="wrap">
   <p>Las existencias se actualizan con cada pedido confirmado. Las piezas se apartan al confirmar tu pedido; el área comercial lo revisa y te avisa por correo.</p>
-  <p>Catálogo generado: 30/11/2026</p>
+  <p>Catálogo generado: 09/12/2026</p>
 </div></footer>
 
-<div class="cartbar" id="cartbar"><div class="wrap">
-  <div class="txt" id="cartTxt"></div>
-  <button class="btn" type="button" id="verPedido">Ver pedido</button>
-</div></div>
+<div class="cartbar" id="cartbar"><div class="wrap"></div></div>
 
 <dialog id="dlgModelo"><div class="dlg">
   <div class="dlg-h"><img alt=""><h3></h3><button class="x" type="button" aria-label="Cerrar">×</button></div>
@@ -230,7 +240,7 @@
   /* ---------- Interfaz ---------- */
   let marca = 'Todas', talla = null, q = '';
   $('sub').textContent = `${modelos.length} modelos · ${marcas.join(' y ')}`;
-  $('como').innerHTML = '<b>Cómo pedir:</b> toca «Agregar» y elige tallas y cantidades. En «Ver pedido» revisa tus piezas, escribe tu correo de distribuidor y confirma.';
+  $('como').innerHTML = '<b>Cómo pedir:</b> 1) Valida los VINs de tus motos: <b>1 VIN = 1 casco</b>. 2) Toca «Agregar» y elige tallas. 3) En «Ver pedido» escribe tu dirección de envío y confirma.';
 
   function boton(label, pressed, onClick, cls) {
     const b = document.createElement('button');
@@ -281,60 +291,98 @@
     pintarBarra();
   }
 
+  /* ---------- VINs: 1 VIN válido = 1 casco ---------- */
+  const LS_CORREO = 'pedido_promo_correo', LS_VINS = 'pedido_promo_vins', LS_DIR = 'pedido_promo_direccion';
+  let correo = ''; try { correo = localStorage.getItem(LS_CORREO) || ''; } catch (e) {}
+  let vins = []; try { const v = JSON.parse(localStorage.getItem(LS_VINS) || '{}'); if (v.correo === correo && Array.isArray(v.vins)) vins = v.vins; } catch (e) {}
+  let vinsTexto = vins.join('\n');
+  let direccion = ''; try { direccion = localStorage.getItem(LS_DIR) || ''; } catch (e) {}
+  const guardarVins = () => { try { localStorage.setItem(LS_VINS, JSON.stringify({ correo, vins })); localStorage.setItem(LS_CORREO, correo); } catch (e) {} };
+  const limite = () => (cfg.api ? vins.length : Infinity);
+  const restantes = () => Math.max(0, limite() - piezas());
+  const plural = (n, s, p) => `${n} ${n === 1 ? s : p}`;
+
   function pintarBarra() {
-    const p = piezas(), mods = modelos.filter(m => enPedidoModelo(m)).length;
-    $('cartbar').classList.toggle('on', p > 0);
-    $('cartTxt').innerHTML = `Tu pedido: <b>${p} casco${p === 1 ? '' : 's'}</b> · ${mods} modelo${mods === 1 ? '' : 's'}`;
+    const p = piezas();
+    const bar = $('cartbar'), wrap = bar.querySelector('.wrap');
+    bar.classList.toggle('on', Boolean(cfg.api) || p > 0);
+    const txt = document.createElement('div'); txt.className = 'txt';
+    const botones = [];
+    if (cfg.api && !vins.length) {
+      txt.innerHTML = '<b>Paso 1:</b> valida los VINs de tus motos <span class="sub2">(1 VIN = 1 casco)</span>';
+      botones.push(boton('Validar VINs', null, () => pasoVins(), 'btn'));
+    } else {
+      txt.innerHTML = cfg.api
+        ? `Tu pedido: <b>${p} de ${limite()}</b> cascos <span class="sub2">· ${plural(vins.length, 'VIN válido', 'VINs válidos')}</span>`
+        : `Tu pedido: <b>${plural(p, 'casco', 'cascos')}</b>`;
+      if (cfg.api) botones.push(boton('VINs', null, () => pasoVins(), 'btn sec'));
+      const ver = boton('Ver pedido', null, () => abrirPedido(), 'btn'); ver.disabled = !p; botones.push(ver);
+    }
+    wrap.replaceChildren(txt, ...botones);
   }
 
+  // max: número o función que regresa el máximo en este momento
   function stepper(valor, max, onChange) {
+    const tope = () => (typeof max === 'function' ? max() : max);
     const w = document.createElement('div'); w.className = 'step';
-    const inp = Object.assign(document.createElement('input'), { type: 'number', inputMode: 'numeric', min: 0, max, value: valor });
+    const inp = Object.assign(document.createElement('input'), { type: 'number', inputMode: 'numeric', min: 0, value: valor });
     const menos = boton('−', null, () => set(Number(inp.value) - 1));
     const mas = boton('+', null, () => set(Number(inp.value) + 1));
     menos.setAttribute('aria-label', 'Quitar uno'); mas.setAttribute('aria-label', 'Agregar uno');
     inp.setAttribute('aria-label', 'Cantidad');
+    function refrescar() { const v = Number(inp.value) || 0; menos.disabled = v <= 0; mas.disabled = v >= tope(); }
     function set(v) {
-      v = Math.max(0, Math.min(max, Math.floor(Number(v) || 0)));
+      v = Math.max(0, Math.min(tope(), Math.floor(Number(v) || 0)));
       if (Number(inp.value) !== v) inp.value = v;
-      menos.disabled = v <= 0; mas.disabled = v >= max; onChange(v);
+      onChange(v); refrescar();
     }
     inp.addEventListener('input', () => { if (inp.value !== '') set(inp.value); });
     inp.addEventListener('blur', () => set(inp.value));
-    w.append(menos, inp, mas); menos.disabled = valor <= 0; mas.disabled = valor >= max;
+    w.append(menos, inp, mas); w.refrescar = refrescar; refrescar();
     return w;
   }
 
   /* --- Elegir tallas de un modelo --- */
   let borrador = {};
   function abrirModelo(m) {
+    if (cfg.api && !vins.length) return pasoVins(() => abrirModelo(m));
     const d = $('dlgModelo');
     d.querySelector('.dlg-h img').src = m.foto || ''; d.querySelector('.dlg-h img').alt = m.nombre;
     d.querySelector('.dlg-h h3').textContent = m.nombre;
+    const fuera = piezas() - enPedidoModelo(m);                // piezas de otros modelos
     borrador = Object.fromEntries(m.tallas.map(t => [t.codigo, Math.min(pedido[t.codigo] || 0, libre(t.codigo))]));
+    const enBorrador = () => Object.values(borrador).reduce((s, n) => s + n, 0);
     const cuerpo = d.querySelector('.dlg-b'); cuerpo.replaceChildren();
+    const cupo = document.createElement('p'); cupo.className = 'cupo';
+    const pintarCupo = () => {
+      if (!cfg.api) { cupo.remove(); return; }
+      const q = limite() - fuera - enBorrador();
+      cupo.textContent = q > 0 ? `Te ${q === 1 ? 'queda' : 'quedan'} ${plural(q, 'casco', 'cascos')} de ${limite()} (1 por VIN).` : `Ya usaste tus ${limite()} cascos (1 por VIN).`;
+    };
+    cuerpo.append(cupo);
+    const steps = [];
     for (const t of m.tallas) {
-      const l = libre(t.codigo);
+      const l = libre(t.codigo), c = t.codigo;
       const f = document.createElement('div'); f.className = 'fila';
       f.innerHTML = `<div class="t"><b>${et(t.talla)}</b> <span>${NOMBRE[et(t.talla)] || ''}</span><div>${l ? `${l} disponible${l === 1 ? '' : 's'}` : 'Agotado'}</div></div>`;
-      f.append(stepper(borrador[t.codigo], l, v => { borrador[t.codigo] = v; }));
-      cuerpo.append(f);
+      const st = stepper(borrador[c], () => Math.min(l, limite() - fuera - (enBorrador() - borrador[c])),
+        v => { borrador[c] = v; pintarCupo(); steps.forEach(s => s.refrescar()); });
+      steps.push(st); f.append(st); cuerpo.append(f);
     }
+    pintarCupo();
     if (cfg.precios && m.precio) cuerpo.insertAdjacentHTML('beforeend', `<p class="nota">Precio especial ${fmt(m.precio)} c/u</p>`);
     $('guardarModelo').onclick = () => {
       let total = 0;
       for (const [c, n] of Object.entries(borrador)) { if (n > 0) { pedido[c] = n; total += n; } else delete pedido[c]; }
       guardar(); d.close(); pintar();
-      aviso(total ? `${total} casco${total === 1 ? '' : 's'} de este modelo en tu pedido` : 'Modelo quitado de tu pedido');
+      aviso(total ? `${plural(total, 'casco', 'cascos')} de este modelo en tu pedido` + (cfg.api ? ` · te quedan ${restantes()}` : '') : 'Modelo quitado de tu pedido');
     };
     d.showModal();
   }
 
-  /* --- Ver pedido → correo → precios y total → confirmar --- */
-  const LS_CORREO = 'pedido_promo_correo';
+  /* --- Diálogo de pasos --- */
   const uid = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
   const lineasPedido = () => Object.entries(pedido).map(([codigo, cantidad]) => ({ codigo, cantidad }));
-  let correo = ''; try { correo = localStorage.getItem(LS_CORREO) || ''; } catch (e) {}
   let nota = '', idem = null;
 
   async function api(body) {
@@ -350,79 +398,159 @@
     return { cuerpo: $('pedidoLineas'), acc: $('pedidoAcciones') };
   }
   function alerta(cont, txt, tipo) { const a = document.createElement('div'); a.className = 'alerta' + (tipo ? ' ' + tipo : ''); a.textContent = txt; cont.append(a); }
+  const SIN_CONEXION = 'No hay conexión con el sistema de pedidos. Intenta de nuevo.';
+  const cerrar = () => { $('dlgPedido').close(); pintar(); };
 
-  // Paso 1: revisar piezas
+  // Paso 1: validar VINs (antes de elegir cascos)
+  function pasoVins(despues, error) {
+    const { cuerpo, acc } = marco('Valida los VINs de tus motos');
+    cuerpo.insertAdjacentHTML('beforeend', `
+      <form class="form" id="fVins" novalidate>
+        <p class="nota" style="margin-top:4px">Por cada VIN válido puedes pedir <b>1 casco</b>. Así damos oportunidad a todos los distribuidores.</p>
+        <label for="inCorreo">Correo de distribuidor</label>
+        <input id="inCorreo" type="email" autocomplete="email" inputmode="email" required placeholder="tucorreo@empresa.com">
+        <label for="inVins">VINs de las motos <span>(uno por renglón; puedes pegarlos)</span></label>
+        <textarea id="inVins" rows="6" spellcheck="false" autocapitalize="characters" placeholder="3HGCM82633A004352&#10;JYARJ16E0LA012345"></textarea>
+        <p class="nota" id="cuentaVins"></p>
+        <p class="err" id="errVins" role="alert"></p>
+      </form>`);
+    $('inCorreo').value = correo; $('inVins').value = vinsTexto;
+    const contar = () => { const n = $('inVins').value.split(/[\s,;]+/).filter(Boolean).length; $('cuentaVins').textContent = n ? plural(n, 'VIN capturado', 'VINs capturados') : ''; };
+    $('inVins').addEventListener('input', () => { $('errVins').textContent = ''; contar(); }); contar();
+    $('inCorreo').addEventListener('input', () => { $('errVins').textContent = ''; });
+    if (error) $('errVins').textContent = error;
+    const validar = boton('Validar VINs', null, () => $('fVins').requestSubmit(), 'btn');
+    acc.append(validar, boton('Cancelar', null, cerrar, 'btn sec'));
+    $('fVins').onsubmit = async ev => {
+      ev.preventDefault();
+      const nuevoCorreo = $('inCorreo').value.trim().toLowerCase();
+      vinsTexto = $('inVins').value;
+      const lista = vinsTexto.split(/[\s,;]+/).filter(Boolean);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nuevoCorreo)) { $('errVins').textContent = 'Escribe un correo válido.'; $('inCorreo').focus(); return; }
+      if (!lista.length) { $('errVins').textContent = 'Escribe al menos un VIN.'; $('inVins').focus(); return; }
+      correo = nuevoCorreo;
+      validar.disabled = true; validar.textContent = 'Validando…';
+      await validarVins(lista, despues, msg => { validar.disabled = false; validar.textContent = 'Validar VINs'; $('errVins').textContent = msg; });
+    };
+    setTimeout(() => $(correo ? 'inVins' : 'inCorreo').focus(), 50);
+  }
+
+  async function validarVins(lista, despues, fallo) {
+    try {
+      const r = await api({ accion: 'validarVins', email: correo, vins: lista });
+      if (!r.ok && r.codigo === 'no_registrado') return pasoRegistro(null, null, () => validarVins(lista, despues, msg => pasoVins(despues, msg)));
+      if (!r.ok) return fallo(r.error || 'No se pudieron validar los VINs.');
+      pasoResultadoVins(r, despues);
+    } catch (e) { fallo(SIN_CONEXION); }
+  }
+
+  function pasoResultadoVins(r, despues) {
+    const validos = r.vins.filter(x => x.ok).map(x => x.vin);
+    const { cuerpo, acc } = marco(validos.length ? `${plural(validos.length, 'VIN válido', 'VINs válidos')}` : 'Ningún VIN válido');
+    if (r.distribuidor && r.distribuidor.nombre) { const h = document.createElement('p'); h.className = 'hola'; h.textContent = `Hola, ${r.distribuidor.nombre}${r.distribuidor.empresa ? ' · ' + r.distribuidor.empresa : ''}`; cuerpo.append(h); }
+    const ul = document.createElement('ul'); ul.className = 'vins';
+    for (const x of r.vins) {
+      const li = document.createElement('li'); li.className = x.ok ? 'ok' : 'no';
+      li.innerHTML = '<span class="ico"></span><code></code><small></small>';
+      li.querySelector('.ico').textContent = x.ok ? '✓' : '✗';
+      li.querySelector('code').textContent = x.vin; li.querySelector('small').textContent = x.ok ? '' : x.motivo;
+      ul.append(li);
+    }
+    cuerpo.append(ul);
+    const res = document.createElement('p'); res.className = 'nota';
+    res.textContent = validos.length
+      ? `Puedes pedir hasta ${plural(validos.length, 'casco', 'cascos')}.` + (validos.length < r.vins.length ? ' Los VINs marcados con ✗ no cuentan; corrígelos si es un error de captura.' : '')
+      : 'Revisa los VINs marcados y corrígelos.';
+    cuerpo.append(res);
+    if (validos.length) {
+      acc.append(boton(`Continuar con ${plural(validos.length, 'VIN', 'VINs')}`, null, () => {
+        vins = validos; guardarVins();
+        $('dlgPedido').close(); pintar();
+        if (piezas() > limite()) { aviso(`Tu pedido tiene ${piezas()} cascos y tienes ${limite()} VINs: quita ${piezas() - limite()}.`); return abrirPedido(); }
+        if (despues) despues(); else aviso(`Listo: puedes elegir hasta ${plural(limite(), 'casco', 'cascos')}.`);
+      }, 'btn ok'));
+    }
+    acc.append(boton('Corregir VINs', null, () => pasoVins(despues), validos.length ? 'btn sec' : 'btn'));
+  }
+
+  // Revisar piezas del pedido
   function abrirPedido(alertas) {
     const { cuerpo, acc } = marco('Mi pedido');
     if (alertas && alertas.length) alerta(cuerpo, 'Ajustamos tu pedido con las existencias actuales: ' + alertas.join(' · '));
     const codigos = Object.keys(pedido).sort((a, b) =>
       modelos.indexOf(porCodigo[a].m) - modelos.indexOf(porCodigo[b].m) || ORDEN.indexOf(porCodigo[a].t.talla) - ORDEN.indexOf(porCodigo[b].t.talla));
     if (!codigos.length) { cuerpo.insertAdjacentHTML('beforeend', '<p class="empty">Tu pedido está vacío.</p>'); return; }
+    const exceso = document.createElement('div'); exceso.className = 'alerta'; cuerpo.append(exceso);
+    const steps = [];
     for (const c of codigos) {
       const { m, t } = porCodigo[c];
       const f = document.createElement('div'); f.className = 'fila';
       f.innerHTML = '<div class="t"><b></b><div></div></div>';
       f.querySelector('b').textContent = m.nombre;
       f.querySelector('.t div').textContent = `Talla ${et(t.talla)} · ${c}`;
-      f.append(stepper(pedido[c], Math.max(libre(c), pedido[c]), v => { if (v > 0) pedido[c] = v; else delete pedido[c]; guardar(); pintarBarra(); resumen(); }));
-      cuerpo.append(f);
+      const st = stepper(pedido[c], () => Math.min(Math.max(libre(c), pedido[c] || 0), (pedido[c] || 0) + restantes()),
+        v => { if (v > 0) pedido[c] = v; else delete pedido[c]; guardar(); pintarBarra(); resumen(); steps.forEach(s => s.refrescar()); });
+      steps.push(st); f.append(st); cuerpo.append(f);
     }
     const res = document.createElement('p'); res.className = 'nota';
-    const resumen = () => { const p = piezas(); res.textContent = `${p} casco${p === 1 ? '' : 's'}. En el siguiente paso confirmas con tu correo de distribuidor.`; };
+    const seguir = boton('Continuar', null, () => { if (!piezas() || piezas() > limite()) return; pasoDatos(); }, 'btn');
+    function resumen() {
+      const p = piezas(), sobra = p - limite();
+      exceso.style.display = sobra > 0 ? '' : 'none';
+      exceso.textContent = sobra > 0 ? `Tienes ${plural(limite(), 'VIN válido', 'VINs válidos')} y ${p} cascos en tu pedido: quita ${plural(sobra, 'casco', 'cascos')} o agrega más VINs.` : '';
+      res.textContent = cfg.api ? `${p} de ${limite()} cascos (1 por VIN). En el siguiente paso escribes la dirección de envío.` : 'Los pedidos en línea aún no están activos.';
+      seguir.disabled = !cfg.api || !p || sobra > 0;
+    }
     resumen();
-    const seguir = boton('Continuar', null, () => { if (!piezas()) return; pasoCorreo(); }, 'btn');
-    if (!cfg.api) { seguir.disabled = true; res.textContent = 'Los pedidos en línea aún no están activos.'; }
     const vaciar = boton('Vaciar pedido', null, () => {
-      if (window.confirm('¿Vaciar todo tu pedido?')) { pedido = {}; guardar(); $('dlgPedido').close(); pintar(); }
+      if (window.confirm('¿Vaciar todo tu pedido?')) { pedido = {}; guardar(); cerrar(); }
     }, 'btn sec');
-    acc.append(res, seguir, vaciar);
+    acc.append(res, seguir, boton('Cambiar VINs', null, () => pasoVins(() => abrirPedido()), 'btn sec'), vaciar);
   }
 
-  // Paso 2: correo del distribuidor
-  function pasoCorreo(error) {
-    const { cuerpo, acc } = marco('Tus datos');
+  // Dirección de envío
+  function pasoDatos(error) {
+    const { cuerpo, acc } = marco('Dirección de envío');
     cuerpo.insertAdjacentHTML('beforeend', `
-      <form class="form" id="fCorreo" novalidate>
-        <label for="inCorreo">Correo de distribuidor</label>
-        <input id="inCorreo" type="email" autocomplete="email" inputmode="email" required placeholder="tucorreo@empresa.com">
-        <p class="err" id="errCorreo" role="alert"></p>
+      <form class="form" id="fDatos" novalidate>
+        <p class="nota" id="paraQuien" style="margin-top:4px"></p>
+        <label for="inDir">Dirección de envío</label>
+        <textarea id="inDir" rows="3" maxlength="400" autocomplete="street-address" placeholder="Calle y número, colonia, código postal, ciudad y estado"></textarea>
+        <p class="err" id="errDatos" role="alert"></p>
         <label for="inNota">Nota para ventas <span>(opcional)</span></label>
-        <textarea id="inNota" rows="2" maxlength="500" placeholder="Ej. sucursal de entrega, horario…"></textarea>
-        <p class="nota">Ahí recibirás la confirmación de tu pedido. Si es tu primer pedido, te pediremos unos datos para registrarte.</p>
+        <textarea id="inNota" rows="2" maxlength="500" placeholder="Ej. horario de recepción, persona que recibe…"></textarea>
       </form>`);
-    $('inCorreo').value = correo; $('inNota').value = nota;
-    $('inCorreo').addEventListener('input', () => { $('errCorreo').textContent = ''; });
-    if (error) $('errCorreo').textContent = error;
-    const ver = boton('Revisar pedido', null, () => $('fCorreo').requestSubmit(), 'btn');
-    const atras = boton('Regresar', null, () => abrirPedido(), 'btn sec');
-    acc.append(ver, atras);
-    $('fCorreo').onsubmit = async ev => {
+    $('paraQuien').textContent = `Pedido para ${correo} · ${piezas()} de ${plural(limite(), 'VIN', 'VINs')}`;
+    $('inDir').value = direccion; $('inNota').value = nota;
+    $('inDir').addEventListener('input', () => { $('errDatos').textContent = ''; });
+    if (error) $('errDatos').textContent = error;
+    const ver = boton('Revisar pedido', null, () => $('fDatos').requestSubmit(), 'btn');
+    acc.append(ver, boton('Regresar', null, () => abrirPedido(), 'btn sec'));
+    $('fDatos').onsubmit = async ev => {
       ev.preventDefault();
-      correo = $('inCorreo').value.trim().toLowerCase(); nota = $('inNota').value.trim();
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) { $('errCorreo').textContent = 'Escribe un correo válido.'; $('inCorreo').focus(); return; }
-      try { localStorage.setItem(LS_CORREO, correo); } catch (e) {}
-      ver.disabled = true; ver.textContent = 'Revisando existencias…'; $('errCorreo').textContent = '';
+      direccion = $('inDir').value.trim(); nota = $('inNota').value.trim();
+      if (direccion.replace(/\s+/g, ' ').length < 10) { $('errDatos').textContent = 'Escribe la dirección de envío completa.'; $('inDir').focus(); return; }
+      try { localStorage.setItem(LS_DIR, direccion); } catch (e) {}
+      ver.disabled = true; ver.textContent = 'Revisando existencias…';
       try {
-        const r = await api({ accion: 'cotizar', email: correo, lineas: lineasPedido() });
-        if (!r.ok && r.codigo === 'no_registrado') return pasoRegistro();
-        if (!r.ok) { ver.disabled = false; ver.textContent = 'Revisar pedido'; $('errCorreo').textContent = r.error || 'No se pudo revisar tu pedido.'; return; }
+        const r = await api({ accion: 'cotizar', email: correo, lineas: lineasPedido(), vins });
+        if (!r.ok && r.codigo === 'no_registrado') return pasoRegistro(null, null, () => pasoDatos());
+        if (!r.ok && r.motivo === 'vins') return pasoVins(() => abrirPedido(), r.error + ' Vuelve a validar tus VINs.');
+        if (!r.ok) { ver.disabled = false; ver.textContent = 'Revisar pedido'; $('errDatos').textContent = r.error || 'No se pudo revisar tu pedido.'; return; }
         pasoCotizacion(r);
-      } catch (e) {
-        ver.disabled = false; ver.textContent = 'Revisar pedido';
-        $('errCorreo').textContent = 'No hay conexión con el sistema de pedidos. Intenta de nuevo.';
-      }
+      } catch (e) { ver.disabled = false; ver.textContent = 'Revisar pedido'; $('errDatos').textContent = SIN_CONEXION; }
     };
-    setTimeout(() => { if (!correo) $('inCorreo').focus(); }, 50);
+    setTimeout(() => { if (!direccion) $('inDir').focus(); }, 50);
   }
 
-  // Paso 2b: registro de distribuidor nuevo (solo la primera vez)
+  // Registro de distribuidor nuevo (solo la primera vez)
   let registro = { empresa: '', solicitante: '', telefono: '' };
   try { registro = Object.assign(registro, JSON.parse(localStorage.getItem('pedido_promo_registro') || '{}')); } catch (e) {}
-  function pasoRegistro(error, campo) {
+  function pasoRegistro(error, campo, despues) {
     const { cuerpo, acc } = marco('Regístrate para continuar');
     cuerpo.insertAdjacentHTML('beforeend', `
       <form class="form" id="fReg" novalidate>
-        <p class="nota" style="margin-top:4px">Es tu primer pedido con este correo. Déjanos tus datos (solo esta vez) y continúa con tu pedido.</p>
+        <p class="nota" style="margin-top:4px">Es tu primer pedido con este correo. Déjanos tus datos (solo esta vez) y continúa.</p>
         <label for="rEmpresa">Nombre del distribuidor</label>
         <input id="rEmpresa" autocomplete="organization" required placeholder="Ej. Motos del Centro">
         <label for="rSolicitante">Nombre de quien solicita</label>
@@ -438,7 +566,7 @@
     cuerpo.querySelectorAll('input').forEach(i => i.addEventListener('input', () => { $('errReg').textContent = ''; }));
     if (error) { $('errReg').textContent = error; const f = { empresa: 'rEmpresa', solicitante: 'rSolicitante', telefono: 'rTelefono', email: 'rCorreo' }[campo]; if (f) setTimeout(() => $(f).focus(), 50); }
     const enviar = boton('Registrarme y continuar', null, () => $('fReg').requestSubmit(), 'btn');
-    acc.append(enviar, boton('Usar otro correo', null, () => pasoCorreo(), 'btn sec'));
+    acc.append(enviar, boton('Usar otro correo', null, () => pasoVins(), 'btn sec'));
     $('fReg').onsubmit = async ev => {
       ev.preventDefault();
       registro = { empresa: $('rEmpresa').value.trim(), solicitante: $('rSolicitante').value.trim(), telefono: $('rTelefono').value.trim() };
@@ -452,32 +580,25 @@
       enviar.disabled = true; enviar.textContent = 'Registrando…';
       try {
         const r = await api({ accion: 'registrar', email: correo, ...registro });
-        if (!r.ok) { enviar.disabled = false; enviar.textContent = 'Registrarme y continuar'; return pasoRegistro(r.error, r.campo); }
-        enviar.textContent = 'Revisando existencias…';
-        const c = await api({ accion: 'cotizar', email: correo, lineas: lineasPedido() });
-        if (!c.ok) { enviar.disabled = false; enviar.textContent = 'Registrarme y continuar'; $('errReg').textContent = c.error || 'No se pudo revisar tu pedido.'; return; }
-        pasoCotizacion(c);
-      } catch (e) {
-        enviar.disabled = false; enviar.textContent = 'Registrarme y continuar';
-        $('errReg').textContent = 'No hay conexión con el sistema de pedidos. Intenta de nuevo.';
-      }
+        if (!r.ok) { enviar.disabled = false; enviar.textContent = 'Registrarme y continuar'; return pasoRegistro(r.error, r.campo, despues); }
+        (despues || pasoVins)();
+      } catch (e) { enviar.disabled = false; enviar.textContent = 'Registrarme y continuar'; $('errReg').textContent = SIN_CONEXION; }
     };
     if (!error) setTimeout(() => $(registro.empresa ? 'rSolicitante' : 'rEmpresa').focus(), 50);
   }
 
-  // Paso 3: precios y total
-  function pasoCotizacion(r, aviso) {
-    // Si algo ya no alcanzó, el pedido se ajusta a lo cotizado
-    if (r.avisos && r.avisos.length) {
+  // Revisar y confirmar
+  function pasoCotizacion(r, avisoTxt) {
+    if (r.avisos && r.avisos.length) { // si algo ya no alcanzó, el pedido se ajusta a lo disponible
       pedido = Object.fromEntries((r.lineas || []).map(l => [l.codigo, l.cantidad])); guardar(); pintar();
     }
     idem = uid();
     const conPrecios = r.precios !== false && r.total != null;
     const { cuerpo, acc } = marco(conPrecios ? 'Precios y total' : 'Revisa tu pedido');
-    if (r.distribuidor && r.distribuidor.nombre) cuerpo.insertAdjacentHTML('beforeend', `<p class="hola"></p>`), cuerpo.querySelector('.hola').textContent = `Hola, ${r.distribuidor.nombre}${r.distribuidor.empresa ? ' · ' + r.distribuidor.empresa : ''}`;
-    if (aviso) alerta(cuerpo, aviso);
+    if (r.distribuidor && r.distribuidor.nombre) { const h = document.createElement('p'); h.className = 'hola'; h.textContent = `Hola, ${r.distribuidor.nombre}${r.distribuidor.empresa ? ' · ' + r.distribuidor.empresa : ''}`; cuerpo.append(h); }
+    if (avisoTxt) alerta(cuerpo, avisoTxt);
     if (r.avisos && r.avisos.length) alerta(cuerpo, r.avisos.join(' '));
-    if (!r.lineas || !r.lineas.length) { cuerpo.insertAdjacentHTML('beforeend', '<p class="empty">Ninguna pieza de tu pedido tiene existencia.</p>'); acc.append(boton('Volver al catálogo', null, () => $('dlgPedido').close(), 'btn')); return; }
+    if (!r.lineas || !r.lineas.length) { cuerpo.insertAdjacentHTML('beforeend', '<p class="empty">Ninguna pieza de tu pedido tiene existencia.</p>'); acc.append(boton('Volver al catálogo', null, cerrar, 'btn')); return; }
     const tabla = document.createElement('table'); tabla.className = 'cot';
     tabla.innerHTML = conPrecios ? '<thead><tr><th>Producto</th><th>Cant.</th><th>Precio</th><th>Importe</th></tr></thead><tbody></tbody>'
       : '<thead><tr><th>Producto</th><th>Cant.</th></tr></thead><tbody></tbody>';
@@ -493,37 +614,51 @@
       ? `<tfoot><tr><td>Total</td><td class="n">${r.piezas}</td><td></td><td class="n">${fmt(r.total)}</td></tr></tfoot>`
       : `<tfoot><tr><td>Total de piezas</td><td class="n">${r.piezas}</td></tr></tfoot>`);
     cuerpo.append(tabla);
+    const datos = document.createElement('div'); datos.className = 'datos';
+    datos.innerHTML = '<p><b>Envío a:</b> <span class="dir"></span></p><p><b class="tv"></b> <span class="lv"></span></p>';
+    datos.querySelector('.dir').textContent = direccion;
+    const asignados = r.vins || [];
+    datos.querySelector('.tv').textContent = `VINs de este pedido (${asignados.length}):`;
+    datos.querySelector('.lv').textContent = asignados.join(', ');
+    if (!asignados.length) datos.lastElementChild.remove();
+    cuerpo.append(datos);
     if (r.leyenda) { const p = document.createElement('p'); p.className = 'nota'; p.textContent = r.leyenda; cuerpo.append(p); }
     const conf = boton('Confirmar pedido', null, async () => {
       conf.disabled = true; conf.textContent = 'Apartando piezas…';
       try {
-        const res = await api({ accion: 'confirmar', email: correo, nota, lineas: r.lineas.map(l => ({ codigo: l.codigo, cantidad: l.cantidad })), idempotencia: idem });
+        const res = await api({ accion: 'confirmar', email: correo, nota, direccion, vins,
+          lineas: r.lineas.map(l => ({ codigo: l.codigo, cantidad: l.cantidad })), idempotencia: idem });
         if (res.ok) return pasoExito(res);
-        if (res.motivo === 'stock') return pasoCotizacion(res, res.error);
-        if (res.codigo === 'no_registrado') return pasoRegistro();
-        if (res.campo === 'email') return pasoCorreo(res.error);
-        conf.disabled = false; conf.textContent = 'Confirmar pedido'; aviso_(res.error || 'No se pudo confirmar.');
-      } catch (e) { conf.disabled = false; conf.textContent = 'Confirmar pedido'; aviso_('No hay conexión con el sistema de pedidos. Intenta de nuevo.'); }
+        if (res.motivo === 'stock') return pasoCotizacion(Object.assign(res, { vins: asignados }), res.error);
+        if (res.motivo === 'vins') return pasoVins(() => abrirPedido(), res.error + ' Alguno de tus VINs ya se usó; vuelve a validarlos.');
+        if (res.campo === 'direccion') return pasoDatos(res.error);
+        if (res.codigo === 'no_registrado') return pasoRegistro(null, null, () => pasoDatos());
+        if (res.campo === 'email') return pasoVins(null, res.error);
+        conf.disabled = false; conf.textContent = 'Confirmar pedido'; aviso(res.error || 'No se pudo confirmar.');
+      } catch (e) { conf.disabled = false; conf.textContent = 'Confirmar pedido'; aviso(SIN_CONEXION); }
     }, 'btn ok');
     acc.append(conf, boton('Modificar pedido', null, () => abrirPedido(), 'btn sec'));
   }
-  const aviso_ = t => aviso(t);
 
-  // Paso 4: listo
+  // Listo
   function pasoExito(res) {
     pedido = {}; guardar();
+    const usados = res.vins || [];
+    vins = vins.filter(v => !usados.includes(v)); guardarVins();
+    vinsTexto = vins.join('\n');
     const { cuerpo, acc } = marco('¡Pedido recibido!');
-    cuerpo.insertAdjacentHTML('beforeend', `<div class="exito"><div class="folio"></div><p></p><p class="nota"></p></div>`);
+    cuerpo.insertAdjacentHTML('beforeend', `<div class="exito"><div class="folio"></div><p></p><p class="nota"></p><p class="nota"></p></div>`);
     cuerpo.querySelector('.folio').textContent = res.folio;
-    cuerpo.querySelector('.exito p').textContent = `${res.piezas} casco${res.piezas === 1 ? '' : 's'}${res.total != null ? ' · ' + fmt(res.total) : ''}. Tus piezas quedaron apartadas.`;
-    cuerpo.querySelector('.exito .nota').textContent = `Te enviamos el detalle a ${correo}. El área comercial confirmará tu pedido y te avisará por correo.`;
-    acc.append(boton('Seguir viendo el catálogo', null, () => $('dlgPedido').close(), 'btn'));
+    const ps = cuerpo.querySelectorAll('.exito p');
+    ps[0].textContent = `${plural(res.piezas, 'casco', 'cascos')}${res.total != null ? ' · ' + fmt(res.total) : ''}. Tus piezas quedaron apartadas.`;
+    ps[1].textContent = `Te enviamos el detalle a ${correo} (si no lo ves, revisa tu carpeta de spam). El área comercial confirmará tu pedido y te avisará por correo.`;
+    ps[2].textContent = vins.length ? `Te ${vins.length === 1 ? 'queda' : 'quedan'} ${plural(vins.length, 'VIN válido', 'VINs válidos')} para otro pedido.` : '';
+    acc.append(boton('Seguir viendo el catálogo', null, cerrar, 'btn'));
     cargarStock().then(pintar);
   }
 
   document.querySelectorAll('dialog .x').forEach(b => b.onclick = () => { b.closest('dialog').close(); pintar(); });
   $('zoom').addEventListener('click', e => e.currentTarget.close());
-  $('verPedido').onclick = () => abrirPedido();
   $('q').addEventListener('input', e => { q = e.target.value; pintar(); });
 
   pintarFiltros(); pintar();
