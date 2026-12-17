@@ -530,8 +530,9 @@
     cuerpo.insertAdjacentHTML('beforeend', `
       <form class="form" id="fDatos" novalidate>
         <p class="nota" id="paraQuien" style="margin-top:4px"></p>
-        <label for="inDir">Dirección de envío</label>
-        <textarea id="inDir" rows="3" maxlength="400" autocomplete="street-address" placeholder="Calle y número, colonia, código postal, ciudad y estado"></textarea>
+        <label for="inDir">Dirección de envío de la agencia <span>(obligatorio)</span></label>
+        <textarea id="inDir" rows="3" maxlength="400" autocomplete="street-address" required placeholder="Dirección completa o nombre de la agencia (ej. Los Reyes, Zamora, Ciudad Guzmán)"></textarea>
+        <p class="nota" style="margin-top:0">Puedes escribir la dirección completa o solo el nombre con el que se conoce a tu agencia.</p>
         <p class="err" id="errDatos" role="alert"></p>
         <label for="inNota">Nota para ventas <span>(opcional)</span></label>
         <textarea id="inNota" rows="2" maxlength="500" placeholder="Ej. horario de recepción, persona que recibe…"></textarea>
@@ -545,7 +546,7 @@
     $('fDatos').onsubmit = async ev => {
       ev.preventDefault();
       direccion = $('inDir').value.trim(); nota = $('inNota').value.trim();
-      if (direccion.replace(/\s+/g, ' ').length < 10) { $('errDatos').textContent = 'Escribe la dirección de envío completa.'; $('inDir').focus(); return; }
+      if (direccion.replace(/[^\p{L}\p{N}]/gu, '').length < 3) { $('errDatos').textContent = 'Escribe la dirección o el nombre de tu agencia; este dato es obligatorio.'; $('inDir').focus(); return; }
       try { localStorage.setItem(LS_DIR, direccion); } catch (e) {}
       ver.disabled = true; ver.textContent = 'Revisando existencias…';
       try {
@@ -631,7 +632,7 @@
       : `<tfoot><tr><td>Total de piezas</td><td class="n">${r.piezas}</td></tr></tfoot>`);
     cuerpo.append(tabla);
     const datos = document.createElement('div'); datos.className = 'datos';
-    datos.innerHTML = '<p><b>Envío a:</b> <span class="dir"></span></p><p><b class="tv"></b> <span class="lv"></span></p>';
+    datos.innerHTML = '<p><b>Envío a la agencia:</b> <span class="dir"></span></p><p><b class="tv"></b> <span class="lv"></span></p>';
     datos.querySelector('.dir').textContent = direccion;
     const asignados = r.vins || [];
     datos.querySelector('.tv').textContent = `VINs de este pedido (${asignados.length}):`;
