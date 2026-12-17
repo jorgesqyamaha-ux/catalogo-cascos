@@ -36,6 +36,13 @@
   .tallas{display:flex;gap:6px;flex-wrap:wrap;width:100%}
   .tallas button{border:1px solid var(--line);background:transparent;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer;color:var(--muted)}
   .tallas button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .tipos{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+  .tipos:empty{display:none}
+  .tipos .lbl{font-size:12px;color:var(--muted);align-self:center;margin-right:2px}
+  .tipos button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:4px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
+  .tipos button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+  .bt{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .tipo{font-size:11px;font-weight:700;letter-spacing:.02em;background:var(--chip);color:var(--ink);border-radius:999px;padding:2px 9px}
   main{padding:18px}
   .count{color:var(--muted);font-size:13px;margin:0 0 12px}
   .grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
@@ -146,6 +153,7 @@
   <div class="tabs" id="tabs" role="group" aria-label="Marca"></div>
   <input class="search" id="q" type="search" placeholder="Buscar modelo, color o código" aria-label="Buscar">
   <div class="tallas" id="tallas" role="group" aria-label="Talla"></div>
+  <div class="tipos" id="tipos" role="group" aria-label="Tipo de casco"></div>
 </div></div>
 
 <main><div class="wrap">
@@ -155,7 +163,7 @@
 
 <footer><div class="wrap">
   <p>Las existencias se actualizan con cada pedido confirmado. Las piezas se apartan al confirmar tu pedido; el área comercial lo revisa y te avisa por correo.</p>
-  <p>Catálogo generado: 09/12/2026</p>
+  <p>Catálogo generado: 17/12/2026</p>
 </div></footer>
 
 <div class="cartbar" id="cartbar"><div class="wrap"></div></div>
@@ -193,6 +201,7 @@
 
   /* ---------- Existencias: stock.json que publica el bot en el repositorio ---------- */
   let stock = Object.fromEntries(Object.keys(porCodigo).map(c => [c, porCodigo[c].t.total]));
+  let tipos = {};   // { modeloId: 'Integral' } desde la columna «Tipo de casco» del Sheet
   const libre = c => Math.max(0, Number(stock[c] ?? 0));
   const libreModelo = m => m.tallas.reduce((s, t) => s + libre(t.codigo), 0);
 
@@ -204,6 +213,7 @@
       const j = await r.json();
       if (!j || !j.disponibles) throw new Error('sin datos');
       stock = Object.fromEntries(Object.keys(porCodigo).map(c => [c, j.disponibles[c] ?? 0]));
+      tipos = (j.tipos && typeof j.tipos === 'object') ? j.tipos : {};
       el.textContent = 'Existencias en tiempo real · ' + new Date(j.actualizado || Date.now()).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
       el.classList.remove('viejo');
       return true;
@@ -238,7 +248,7 @@
   }
 
   /* ---------- Interfaz ---------- */
-  let marca = 'Todas', talla = null, q = '';
+  let marca = 'Todas', talla = null, tipo = null, q = '';
   $('sub').textContent = `${modelos.length} modelos · ${marcas.join(' y ')}`;
   $('como').innerHTML = '<b>Cómo pedir:</b> 1) Valida los VINs de tus motos: <b>1 VIN = 1 casco</b>. 2) Toca «Agregar» y elige tallas. 3) En «Ver pedido» escribe tu dirección de envío y confirma.';
 
@@ -253,6 +263,10 @@
   function pintarFiltros() {
     $('tabs').replaceChildren(...['Todas', ...marcas].map(m => boton(m, m === marca, () => { marca = m; pintarFiltros(); pintar(); }, 'tab')));
     $('tallas').replaceChildren(...tallasFiltro.map(t => boton(t, t === talla, () => { talla = talla === t ? null : t; pintarFiltros(); pintar(); })));
+    const lista = [...new Set(modelos.map(m => tipos[m.id]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+    if (tipo && !lista.includes(tipo)) tipo = null;
+    $('tipos').replaceChildren(...(lista.length ? [Object.assign(document.createElement('span'), { className: 'lbl', textContent: 'Tipo:' }),
+      ...lista.map(t => boton(t, t === tipo, () => { tipo = tipo === t ? null : t; pintarFiltros(); pintar(); }))] : []));
   }
 
   function tarjeta(m) {
@@ -262,12 +276,13 @@
     el.innerHTML = `
       <button class="ph" type="button" aria-label="Ampliar foto">${m.foto ? '<img loading="lazy" alt="">' : '<span class="code">Sin foto</span>'}${mio ? `<span class="badge">${mio} en tu pedido</span>` : ''}</button>
       <div class="body">
-        <div class="brand"></div><h2 class="name"></h2>
+        <div class="bt"><div class="brand"></div></div><h2 class="name"></h2>
         <div class="sizes">${m.tallas.map(t => { const l = libre(t.codigo); return `<span class="${l ? '' : 'cero'}" title="${NOMBRE[et(t.talla)] || ''}">${et(t.talla)}<small>${l}</small></span>`; }).join('')}</div>
         ${cfg.precios && m.precio ? `<div class="price">Precio especial <b>${fmt(m.precio)}</b></div>` : ''}
         <div class="code"></div><div class="actions"></div>
       </div>`;
     el.querySelector('.brand').textContent = m.marca;
+    if (tipos[m.id]) el.querySelector('.bt').append(Object.assign(document.createElement('span'), { className: 'tipo', textContent: tipos[m.id] }));
     el.querySelector('.name').textContent = m.nombre;
     el.querySelector('.code').textContent = `Código ${m.id}`;
     const img = el.querySelector('img'); if (img) { img.src = m.foto; img.alt = m.nombre; }
@@ -284,7 +299,8 @@
     const lista = modelos.filter(m =>
       (marca === 'Todas' || m.marca === marca) &&
       (!talla || m.tallas.some(t => et(t.talla) === talla && libre(t.codigo) > 0)) &&
-      (!qq || n(`${m.nombre} ${m.id} ${m.marca}`).includes(qq)))
+      (!tipo || tipos[m.id] === tipo) &&
+      (!qq || n(`${m.nombre} ${m.id} ${m.marca} ${tipos[m.id] || ''}`).includes(qq)))
       .sort((a, b) => (libreModelo(b) > 0) - (libreModelo(a) > 0));
     $('count').textContent = `${lista.length} modelo${lista.length === 1 ? '' : 's'}`;
     $('grid').replaceChildren(...(lista.length ? lista.map(tarjeta) : [Object.assign(document.createElement('div'), { className: 'empty', textContent: 'No hay modelos con ese filtro.' })]));
@@ -663,7 +679,7 @@
 
   pintarFiltros(); pintar();
   cargarStock().then(() => {
-    const c = ajustarAStock(); pintar();
+    const c = ajustarAStock(); pintarFiltros(); pintar();
     if (c.length) aviso('Algunas piezas de tu pedido ya no están disponibles; revisa tu pedido.');
   });
 
